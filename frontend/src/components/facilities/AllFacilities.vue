@@ -11,7 +11,7 @@
         <div class="text-h4 text-bold text-primary page-header q-mb-xs">All Facilities</div>
 
         <div class="filters q-py-sm row items-center gap-xs justify-between">
-          <div class="row">
+          <div v-if="!isMobile" class="row">
             <q-skeleton type="QBtn" animation="wave" class="skeleton-filter-pill" width="70px" />
             <q-skeleton type="QBtn" animation="wave" class="skeleton-filter-pill" width="70px" />
             <q-separator vertical class="q-mx-xs gt-xs" />
@@ -98,7 +98,7 @@
           </div>
         </aside>
 
-        <section class="map-locations">
+        <section v-if="!isMobile" class="map-locations">
           <q-skeleton type="rect" height="100%" animation="wave" class="basemap-skeleton" />
         </section>
       </main>
@@ -109,7 +109,10 @@
         <div class="text-h4 text-bold text-primary page-header q-mb-xs">All Facilities</div>
 
         <!-- Filters Bar -->
-        <div class="filters q-py-sm row items-center justify-between">
+        <div
+          class="filters q-py-sm row items-center"
+          :class="isMobile ? 'mobile-filter-bar' : 'justify-between'"
+        >
           <template v-if="userIpLocation?.countryCode !== 'KE'">
             <q-banner
               v-if="!isLocating"
@@ -143,7 +146,7 @@
             </q-banner>
           </template>
 
-          <div class="row items-center">
+          <div v-if="!isMobile" class="row items-center">
             <!-- Ownership Filters -->
             <q-btn
               flat
@@ -243,6 +246,17 @@
           </div>
 
           <q-btn
+            v-if="isMobile"
+            outline
+            rounded
+            no-caps
+            color="primary"
+            icon="filter_list"
+            :label="hasActiveFilters ? 'Filters (active)' : 'Filters'"
+            @click="openFilters"
+          />
+
+          <q-btn
             unelevated
             rounded
             no-caps
@@ -263,8 +277,58 @@
           </q-btn>
         </div>
 
+        <q-dialog v-if="isMobile" v-model="filtersOpen" aria-labelledby="facility-filters-title">
+          <q-card class="mobile-filters">
+            <q-form @submit="applyFilters">
+              <q-card-section>
+                <h2 id="facility-filters-title" class="text-h6 q-my-none">Filter facilities</h2>
+              </q-card-section>
+
+              <q-card-section class="q-pt-none q-gutter-md">
+                <q-input
+                  v-model="draftFilters.search"
+                  outlined
+                  dense
+                  clearable
+                  label="Search facilities"
+                />
+                <q-select
+                  v-model="draftFilters.ownership"
+                  :options="ownershipOptions"
+                  emit-value
+                  map-options
+                  outlined
+                  dense
+                  label="Ownership"
+                />
+                <q-select
+                  v-model="draftFilters.type"
+                  :options="facilityTypeOptions"
+                  emit-value
+                  map-options
+                  outlined
+                  dense
+                  label="Facility type"
+                />
+                <q-select
+                  v-model="draftFilters.city"
+                  :options="townOptions"
+                  outlined
+                  dense
+                  label="Town"
+                />
+              </q-card-section>
+
+              <q-card-actions align="right">
+                <q-btn flat no-caps label="Cancel" v-close-popup />
+                <q-btn unelevated no-caps color="primary" label="Apply filters" type="submit" />
+              </q-card-actions>
+            </q-form>
+          </q-card>
+        </q-dialog>
+
         <!-- Search Bar -->
-        <div class="filters q-pa-sm row items-center">
+        <div v-if="!isMobile" class="filters q-pa-sm row items-center">
           <q-input
             class="col-12 col-md-8"
             standout="bg-primary text-white"
@@ -272,6 +336,7 @@
             dense
             rounded
             label="Search facilities by name, owner, town, address, postal code, county, e.t.c"
+            @update:model-value="updateSearchQuery"
             @clear="handleClearSearch"
           >
             <template v-slot:append>
@@ -303,7 +368,7 @@
 
         <!-- Helpful Tip Bar -->
         <div
-          v-if="userIpLocation?.countryCode === 'KE' && isMapVisible && userLocation"
+          v-if="!isMobile && userIpLocation?.countryCode === 'KE' && isMapVisible && userLocation"
           class="info text-caption text-grey-7 flex items-center q-mt-xs"
         >
           <q-icon name="info" size="16px" class="q-mr-xs text-primary" />
@@ -503,7 +568,7 @@
                       <div class="row items-center gap-xs q-mt-sm">
                         <!-- View Map Button (Visible only when list view is active) -->
                         <q-btn
-                          v-if="!isMapVisible"
+                          v-if="!isMobile && !isMapVisible"
                           outline
                           rounded
                           no-caps
@@ -526,7 +591,7 @@
                           class="facility-card-primary-btn"
                           @click.stop.prevent="navigateToFacilityDetails(facility)"
                         >
-                          <span>Services</span>
+                          <span>{{ isMobile ? "View facility" : "Services" }}</span>
                           <q-icon name="open_in_new" size="14px" class="q-ml-xs" />
                         </q-btn>
                       </div>
@@ -636,7 +701,7 @@
               <q-pagination
                 v-model="currentPage"
                 :max="paginationInfo.totalPages"
-                :max-pages="isHandset() ? 2 : 7"
+                :max-pages="isMobile ? 2 : 7"
                 boundary-numbers
                 color="primary"
                 active-design="unelevated"
@@ -678,7 +743,7 @@ import {
   nextTick,
   watch,
 } from "vue";
-import { debounce, Notify } from "quasar";
+import { debounce, Notify, Screen } from "quasar";
 import { useRouter } from "vue-router";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -702,7 +767,6 @@ import {
   createPopUp,
   getErrorMessage,
   getFacilityImage,
-  isHandset,
   MaximizeControl,
 } from "../../utils/helpers";
 import { TOWNS } from "../../utils/constants";
@@ -735,7 +799,7 @@ export default defineComponent({
     let maxControlInstance: MaximizeControl | null = null;
 
     const router = useRouter();
-    // const $q = useQuasar();
+    const isMobile = computed(() => Screen.width <= 768);
 
     // Public or Private
     const selectedOwnership = ref<string>("both");
@@ -750,6 +814,25 @@ export default defineComponent({
     // Search Text
     const searchText = ref<string>("");
     const inputSearchText = ref<string>("");
+
+    const filtersOpen = ref(false);
+    const draftFilters = ref<{
+      search: string | null;
+      ownership: string;
+      type: string;
+      city: string;
+    }>({ search: "", ownership: "both", type: "", city: "All" });
+    const ownershipOptions = [
+      { label: "Any ownership", value: "both" },
+      { label: "Public", value: "public" },
+      { label: "Private", value: "private" },
+    ];
+    const facilityTypeOptions = [
+      { label: "Any facility type", value: "" },
+      { label: "Hospital", value: "hospital" },
+      { label: "Health Centre", value: "health centre" },
+    ];
+    const townOptions = ALL_TOWNS.map(({ town }) => town);
 
     // GET DEVICE LOCATION
     const locateUser = () => {
@@ -1002,19 +1085,45 @@ export default defineComponent({
       });
     };
 
-    // Trigger search after 300ms of typing inactivity
-    const updateSearchQuery = debounce((val: string) => {
-      searchText.value = val;
-      currentPage.value = 1; // Reset to page 1 on a new search query
-      void refetch();
+    // Trigger desktop search after 300ms of typing inactivity.
+    const updateSearchQuery = debounce((value: string | number | null) => {
+      searchText.value = String(value ?? "");
     }, 300);
 
-    // Clear search input handler
     const handleClearSearch = () => {
+      updateSearchQuery.cancel();
       inputSearchText.value = "";
       searchText.value = "";
+    };
+
+    const openFilters = () => {
+      draftFilters.value = {
+        search: searchText.value,
+        ownership: selectedOwnership.value,
+        type: selectedHospitalType.value,
+        city: selectedCity.value,
+      };
+      filtersOpen.value = true;
+    };
+
+    const applyFilters = () => {
+      const { search, ownership, type, city } = draftFilters.value;
+      const previousPage = currentPage.value;
+      const filtersChanged =
+        (search ?? "") !== searchText.value ||
+        ownership !== selectedOwnership.value ||
+        type !== selectedHospitalType.value ||
+        city !== selectedCity.value;
+
+      inputSearchText.value = search ?? "";
+      searchText.value = inputSearchText.value;
+      selectedOwnership.value = ownership;
+      selectedHospitalType.value = type;
+      selectedCity.value = city;
       currentPage.value = 1;
-      void refetch();
+      filtersOpen.value = false;
+
+      if (!filtersChanged && previousPage !== 1) void refetch();
     };
 
     const handlePageChange = async (newPage: number) => {
@@ -1027,25 +1136,13 @@ export default defineComponent({
       await refetch();
     };
 
-    const handleSearchInputChange = async (newSearchText: string) => {
-      searchText.value = newSearchText;
-
-      // Trigger Vue Query refetch for the new page
-      await refetch();
-    };
-
     // MAP INTERACTION
     // Handles main card click interactions depending on active layout mode.
     const showFacility = (facility: FacilityFeature) => {
       // If in list-only view, default card click navigates directly to facility details page
-      if (!isMapVisible.value) {
+      if (isMobile.value || !isMapVisible.value) {
         navigateToFacilityDetails(facility);
         return;
-      }
-
-      // Mobile viewport auto-scroll fallback
-      if (isHandset()) {
-        void router.push({ name: "facilities", hash: "#map-section" });
       }
 
       const facilityId = facility.properties.id ?? 0;
@@ -1075,7 +1172,7 @@ export default defineComponent({
     // Displays map marker popups only when map layout is visible.
     //  Focuses the facility without drawing routes.
     const hoverFacility = (facilityId: number) => {
-      if (!isMapVisible.value) return;
+      if (isMobile.value || !isMapVisible.value) return;
 
       // REST OF CODE REMAINS THE SAME
 
@@ -1096,15 +1193,6 @@ export default defineComponent({
     // Switches layout to show Map View and centers camera on targeted facility.
     const switchToMapAndHighlight = async (facility: FacilityFeature) => {
       const facilityId = facility.properties.id ?? 0;
-
-      if (isHandset()) {
-        void router.push({
-          name: "facility-details",
-          params: { id: String(facilityId) },
-          hash: "#facility-details-map-section",
-        });
-        return;
-      }
 
       isMapVisible.value = true;
 
@@ -1164,7 +1252,7 @@ export default defineComponent({
 
     // Open individual facility details page
     const navigateToFacilityDetails = (facility: FacilityFeature) => {
-      const facilityId = facility.properties.id;
+      const facilityId = facility._id;
       if (!facilityId) return;
 
       void router.push({
@@ -1187,7 +1275,7 @@ export default defineComponent({
         style: "mapbox://styles/mapbox/streets-v11",
         center: initialCenter,
         zoom: 12,
-        scrollZoom: false,
+        scrollZoom: isMapExpanded.value,
       });
 
       map.value.on("load", () => {
@@ -1223,14 +1311,11 @@ export default defineComponent({
         const nav = new mapboxgl.NavigationControl();
         map.value.addControl(nav, "top-right");
 
-        // Add custom maximize control with callback handler
-        if (!isHandset()) {
-          // maxControlInstance = new MaximizeControl(toggleMapExpand);
-          maxControlInstance = new MaximizeControl(() => {
-            void toggleMapExpand();
-          });
-          map.value.addControl(maxControlInstance, "top-left");
-        }
+        maxControlInstance = new MaximizeControl(() => {
+          void setMapExpanded(!isMapExpanded.value);
+        });
+        map.value.addControl(maxControlInstance, "top-left");
+        maxControlInstance.updateIcon(isMapExpanded.value);
 
         // if (userLocation.value) fitMapToVisibleFacilities(data);
         addMarkers(data);
@@ -1362,7 +1447,7 @@ export default defineComponent({
       selectedOwnership.value = "both";
       selectedHospitalType.value = "";
       selectedCity.value = "All";
-      inputSearchText.value = "";
+      handleClearSearch();
     };
 
     const openAddFacilityDialog = () => {
@@ -1370,8 +1455,8 @@ export default defineComponent({
       // Open Add Facility Modal
     };
 
-    const toggleMapExpand = async () => {
-      isMapExpanded.value = !isMapExpanded.value;
+    const setMapExpanded = async (expanded: boolean) => {
+      isMapExpanded.value = expanded;
 
       // Update control button icon
       if (maxControlInstance) {
@@ -1399,16 +1484,11 @@ export default defineComponent({
     const toggleListingsView = async () => {
       isMapVisible.value = !isMapVisible.value;
 
-      if (isMapVisible.value) {
-        await nextTick();
-
-        // Force Mapbox WebGL viewport recalculation
-        if (map.value) {
-          map.value.resize();
-        }
+      if (!isMapVisible.value || isMobile.value) {
+        await setMapExpanded(isMapVisible.value);
       }
 
-      if (!isMapVisible.value && isMapExpanded.value) isMapExpanded.value = false;
+      if (isMapVisible.value) await initializeMap(displayedFacilities.value);
     };
 
     // HELPER FUNCTIONS
@@ -1426,6 +1506,7 @@ export default defineComponent({
 
     const initializeMap = async (data: FacilityFeature[]) => {
       await nextTick();
+      if (isMobile.value && !isMapVisible.value) return;
 
       if (document.getElementById("mapContainer")) {
         // If map instance already exists, resize it; otherwise create it
@@ -1456,17 +1537,18 @@ export default defineComponent({
       }
     });
 
-    watch([selectedOwnership, selectedCity, selectedHospitalType], () => {
+    watch([searchText, selectedOwnership, selectedCity, selectedHospitalType], () => {
       currentPage.value = 1;
       void refetch();
     });
 
-    watch(searchText, () => {
-      currentPage.value = 1;
-    });
-
-    watch(inputSearchText, (newVal) => {
-      updateSearchQuery(newVal);
+    watch(isMobile, async (mobile) => {
+      updateSearchQuery.cancel();
+      if (!mobile) filtersOpen.value = false;
+      if (isMapVisible.value) await setMapExpanded(mobile);
+      if (!mobile && displayedFacilities.value.length) {
+        await initializeMap(displayedFacilities.value);
+      }
     });
 
     watch(fetchFacilitiesError, (newError) => {
@@ -1518,6 +1600,7 @@ export default defineComponent({
     });
 
     onUnmounted(() => {
+      updateSearchQuery.cancel();
       map.value?.remove();
     });
 
@@ -1547,10 +1630,17 @@ export default defineComponent({
       selectedCity,
       currentPage,
       paginationInfo,
-      isHandset,
       handleClearSearch,
       handlePageChange,
-      handleSearchInputChange,
+      isMobile,
+      filtersOpen,
+      draftFilters,
+      ownershipOptions,
+      facilityTypeOptions,
+      townOptions,
+      openFilters,
+      applyFilters,
+      updateSearchQuery,
       hasActiveFilters,
       grandTotalCount,
       paginationStartIndex,
@@ -2003,16 +2093,23 @@ a:hover {
   }
 }
 
+.mobile-filters {
+  width: 420px;
+  max-width: 90vw;
+}
+
 @media only screen and (max-width: 768px) {
+  .mobile-filter-bar :deep(.q-banner) {
+    flex-basis: 100%;
+  }
+
+  :deep(.custom-max-btn) {
+    display: none !important;
+  }
+
   .section {
     flex-direction: column;
     height: auto;
-  }
-
-  .map-locations {
-    width: 100%;
-    height: 350px;
-    order: -1; /* Move map to top on mobile viewports */
   }
 
   .side-content {
