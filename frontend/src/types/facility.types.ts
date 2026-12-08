@@ -50,6 +50,8 @@ export type Distance = {
 export type FacilitySubmission = {
   name: string;
   type: string;
+  level: number | null;
+  state: string;
   city: string;
   email: string;
   address: string;
