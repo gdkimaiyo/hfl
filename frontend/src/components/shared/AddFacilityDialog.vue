@@ -1,12 +1,13 @@
 <template>
   <q-dialog
     v-model="dialogOpen"
+    :maximized="isMobile"
     :persistent="isSubmitting"
     :aria-labelledby="dialogTitleId"
     @show="resetDialogState"
     @update:model-value="handleDialogUpdate"
   >
-    <q-card class="facility-dialog">
+    <q-card class="facility-dialog flex column">
       <q-card-section class="facility-dialog-header">
         <div class="row items-start justify-between no-wrap q-gutter-sm">
           <div>
@@ -30,19 +31,19 @@
       </q-card-section>
 
       <template v-if="submitted">
-        <q-card-section class="q-pt-lg q-pb-md" role="status">
+        <q-card-section class="q-pt-lg q-pb-md col" role="status">
           <p class="text-body1 text-weight-bold text-grey-9 q-mb-xs">Request submitted</p>
           <p class="text-body2 text-grey-8 q-mb-none">
             We’ve received your facility details for admin review and approval.
           </p>
         </q-card-section>
-        <q-card-actions align="right" class="q-px-md q-pb-md">
+        <q-card-actions align="right" class="facility-dialog-actions">
           <q-btn v-close-popup autofocus unelevated no-caps color="primary" label="Done" />
         </q-card-actions>
       </template>
 
-      <q-form v-else @submit="submit">
-        <q-card-section class="facility-dialog-body">
+      <q-form v-else @submit="submit" class="col flex column no-wrap">
+        <q-card-section class="facility-dialog-body col">
           <div v-for="field in fields" :key="field.key">
             <q-select
               v-if="field.control === 'select-type'"
@@ -140,7 +141,8 @@
 
 <script lang="ts">
 import { isAxiosError } from "axios";
-import { defineComponent, ref, useId, watch } from "vue";
+import { useQuasar } from "quasar";
+import { computed, defineComponent, ref, useId, watch } from "vue";
 import { submitFacility } from "../../services/facility.service";
 import type { FacilitySubmission } from "../../types/facility.types";
 import { COUNTIES, FACILITY_LEVEL_OPTIONS, FACILITY_TYPE_OPTIONS } from "../../utils/constants";
@@ -276,6 +278,9 @@ export default defineComponent({
     const submissionError = ref("");
     const fieldErrors = ref<FieldErrors>({});
 
+    const $q = useQuasar();
+    const isMobile = computed(() => $q.screen.lt.sm);
+
     watch(
       () => props.modelValue,
       (newVal) => {
@@ -301,7 +306,7 @@ export default defineComponent({
       return requiredRules;
     };
 
-    const submit = () => {
+    const submit = async () => {
       if (isSubmitting.value) return;
 
       const { name, type, level, state, city, address, email, contactEmail } = form.value;
@@ -310,7 +315,7 @@ export default defineComponent({
       fieldErrors.value = {};
 
       try {
-        submitFacility({
+        await submitFacility({
           name: name.trim(),
           type: type.trim(),
           level: level ?? undefined,
@@ -359,6 +364,7 @@ export default defineComponent({
       handleDialogUpdate,
       resetDialogState,
       submit,
+      isMobile,
     };
   },
 });
@@ -412,5 +418,21 @@ $primary-navy: var(--q-primary, #0d1441);
   padding: 12px 20px 18px;
   background-color: #f8fafc;
   border-top: 1px solid #e2e8f0;
+}
+
+@media (max-width: 599px) {
+  .facility-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .facility-dialog-body {
+    max-height: none;
+    flex: 1 1 auto;
+  }
 }
 </style>
