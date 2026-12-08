@@ -1,6 +1,11 @@
 import axios from "axios";
 import { BACKEND_API } from "../secrets.config";
+import type { FacilitySubmission } from "../types/facility.types";
 import type { Coordinates } from "../types/user.types";
+
+export const submitFacility = async (submission: FacilitySubmission): Promise<void> => {
+  await axios.post(`${BACKEND_API}/api/v1/facilities/submissions`, submission, { timeout: 15000 });
+};
 
 export const getAllFacilities = async (
   page = 1,
