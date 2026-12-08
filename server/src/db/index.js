@@ -3,6 +3,7 @@ import environment from "../config/environment";
 
 // Export models for app use
 export { default as Facility } from "./models/Facility";
+export { default as FacilitySubmission } from "./models/FacilitySubmission";
 
 /**
  * Initializes the database connection and sets up event listeners for MongoDB connection states.

@@ -12,6 +12,15 @@ const facilityRouter = express.Router();
 facilityRouter.get("/facilities", FacilityController.getFacilities);
 
 /**
+ * Submits a new healthcare facility listing request for admin review
+ * @route POST /api/v1/facilities/submissions
+ * @returns {Object} 201 - Facility listing request received
+ * @returns {Object} 400 - Validation error with field errors
+ * @returns {Object} 500 - Unable to save the facility listing request
+ */
+facilityRouter.post("/facilities/submissions", FacilityController.submitFacility);
+
+/**
  * Retrieves a list of suggested facilities based on user proximity or defaults
  * @route GET /api/v1/facilities/suggested
  * @query {number} [longitude] - User's longitude

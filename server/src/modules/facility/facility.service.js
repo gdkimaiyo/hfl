@@ -1,8 +1,19 @@
 import distance from "@turf/distance";
 import { point } from "@turf/helpers";
-import { Facility } from "../../db";
+import { Facility, FacilitySubmission } from "../../db";
 
 class FacilityService {
+  /**
+   * Persists a new unconfirmed facility submission document in the database
+   * @param {Object} data - Validated facility submission payload
+   * @returns {Promise<Object>} Saved FacilitySubmission document
+   */
+  async submitFacility(data) {
+    const submission = new FacilitySubmission({ ...data, isConfirmed: false });
+    const result = await submission.save();
+    return result;
+  }
+
   /**
    * Get all facilities from the database.
    * @returns {Promise<Array<Object>>} Array of facility objects.

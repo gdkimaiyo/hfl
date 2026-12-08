@@ -1,12 +1,56 @@
 import { orderBy } from "lodash";
+import Joi from "@hapi/joi";
 
 import facilityService from "./facility.service";
+import JoiHelper from "../../helpers/joi.helper";
 import ResponseHelper from "../../helpers/response.helper";
+
+const facilitySubmissionSchema = Joi.object({
+  name: Joi.string().trim().max(150).required(),
+  type: Joi.string().trim().max(80).required(),
+  level: Joi.number().integer().min(1).max(6).required(),
+  state: Joi.string().trim().max(100).required(),
+  city: Joi.string().trim().max(100).required(),
+  address: Joi.string().trim().max(250).required(),
+  contactEmail: Joi.string()
+    .trim()
+    .max(254)
+    .email({ tlds: { allow: false } })
+    .required(),
+  email: Joi.string()
+    .trim()
+    .max(254)
+    .email({ tlds: { allow: false } })
+    .optional()
+    .allow("", null),
+}).required();
 
 /**
  * FacilityController.
  */
 class FacilityController {
+  /**
+   * Validates incoming facility submission data and creates a pending listing request
+   * @param {Object} req - Express request object containing facility submission fields in req.body
+   * @param {Object} res - Express response object
+   * @returns {Promise<Object>} JSON response indicating creation status or validation/server error
+   */
+  static async submitFacility(req, res) {
+    const submission = JoiHelper.validateSubmission(req.body, facilitySubmissionSchema);
+    if (submission.errorMessage) {
+      const { errorMessage, ...fieldErrors } = submission;
+      return ResponseHelper.sendResponse(res, 400, errorMessage, fieldErrors);
+    }
+
+    try {
+      await facilityService.submitFacility(submission);
+      return ResponseHelper.sendResponse(res, 201, "Facility listing request received", null);
+    } catch (error) {
+      console.error("Error saving facility listing request:", error.name);
+      return ResponseHelper.sendResponse(res, 500, "Unable to save the facility listing request", null);
+    }
+  }
+
   /**
    * Get all facilities with pagination support
    * @param {Object} req - The HTTP request object.
