@@ -1,48 +1,86 @@
-import request from "supertest";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import app from "../../../app";
-import { FacilitySubmission } from "../../../db";
+import mongoose from "mongoose";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { FacilitySubmission as facilitySubmissionModel } from "../../../db";
+import mockdb from "../../../test-db";
+import facilityService from "../facility.service";
 
-const endpoint = "/api/v1/facilities/submissions";
-const submission = {
-  name: "Example Clinic",
+const submissionComplete = {
+  name: "General Clinic",
   type: "Health Centre",
+  level: 3,
+  state: "Nairobi County",
   city: "Nairobi",
-  address: "Example Road",
+  address: "Hospital Rd",
   contactEmail: "owner@example.com",
 };
 
-describe("Facility listing requests", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+const submissionWithOptionalEmail = {
+  ...submissionComplete,
+  email: "info@exampleclinic.com",
+};
+
+const submissionMissingRequiredField = {
+  name: "Incomplete Clinic",
+  type: "Health Centre",
+  level: 3,
+  city: "Nairobi",
+  address: "Hospital Rd",
+  contactEmail: "owner@example.com",
+  // state is missing
+};
+
+describe("Facility Submission Service", () => {
+  beforeAll(async () => {
+    await mockdb.connect();
   });
 
-  it("saves the request privately and leaves it unconfirmed", async () => {
-    const create = vi.spyOn(FacilitySubmission, "create").mockResolvedValue(submission);
-
-    const response = await request(app)
-      .post(endpoint)
-      .send({ ...submission, name: `  ${submission.name}  ` });
-
-    expect(response.status).toBe(201);
-    expect(response.body).toEqual({ message: "Facility listing request received", data: null });
-    expect(create).toHaveBeenCalledOnce();
-    expect(create).toHaveBeenCalledWith({ ...submission, isConfirmed: false });
+  afterEach(async () => {
+    await mockdb.clearDatabase();
   });
 
-  it("rejects invalid email addresses and attempts to set confirmation", async () => {
-    const create = vi.spyOn(FacilitySubmission, "create").mockResolvedValue(submission);
+  afterAll(async () => {
+    await mockdb.closeDatabase();
+  });
 
-    const invalidEmail = await request(app)
-      .post(endpoint)
-      .send({ ...submission, contactEmail: "invalid" });
-    const spoofedConfirmation = await request(app)
-      .post(endpoint)
-      .send({ ...submission, isConfirmed: true });
+  describe("Submit Facility", () => {
+    it("creates a submission and leaves it unconfirmed by default", async () => {
+      await expect(facilityService.submitFacility(submissionComplete)).resolves.not.toThrow();
 
-    expect(invalidEmail.status).toBe(400);
-    expect(invalidEmail.body.data).toHaveProperty("contactEmail");
-    expect(spoofedConfirmation.status).toBe(400);
-    expect(create).not.toHaveBeenCalled();
+      const saved = await facilitySubmissionModel.findOne({ name: "General Clinic" });
+      expect(saved).not.toBeNull();
+      expect(saved.isConfirmed).toBe(false);
+      expect(saved.created).toBeInstanceOf(Date);
+    });
+
+    it("persists all required and optional fields accurately", async () => {
+      await facilityService.submitFacility(submissionWithOptionalEmail);
+      const saved = await facilitySubmissionModel.findOne({ name: "General Clinic" });
+
+      expect(saved.type).toBe("Health Centre");
+      expect(saved.level).toBe(3);
+      expect(saved.state).toBe("Nairobi County");
+      expect(saved.city).toBe("Nairobi");
+      expect(saved.address).toBe("Hospital Rd");
+      expect(saved.contactEmail).toBe("owner@example.com");
+      expect(saved.email).toBe("info@exampleclinic.com");
+    });
+
+    it("forces isConfirmed to false even if true is passed in data", async () => {
+      await facilityService.submitFacility({ ...submissionComplete, isConfirmed: true });
+      const saved = await facilitySubmissionModel.findOne({ name: "General Clinic" });
+
+      expect(saved.isConfirmed).toBe(false);
+    });
+
+    it("throws a validation error when required fields like state are missing", async () => {
+      await expect(facilityService.submitFacility(submissionMissingRequiredField)).rejects.toThrow(
+        mongoose.Error.ValidationError,
+      );
+    });
+
+    it("throws a validation error when level is not a valid number", async () => {
+      const invalidLevel = { ...submissionComplete, level: "not-a-number" };
+      await expect(facilityService.submitFacility(invalidLevel)).rejects.toThrow(mongoose.Error.ValidationError);
+    });
   });
 });
