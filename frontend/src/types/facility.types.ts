@@ -46,3 +46,12 @@ export type Distance = {
   id: string;
   radius: number;
 };
+
+export type FacilitySubmission = {
+  name: string;
+  type: string;
+  city: string;
+  email: string;
+  address: string;
+  contactEmail: string;
+};

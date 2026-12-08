@@ -437,7 +437,7 @@
             <!-- CTA Card Standalone -->
             <div
               class="item-cta standalone-cta flex flex-center column q-pa-lg text-center q-mt-xl"
-              @click.stop="openAddFacilityDialog()"
+              @click.stop="dialogOpen = true"
             >
               <div class="cta-icon-wrapper q-mb-sm">
                 <q-icon name="add_business" size="28px" color="primary" />
@@ -462,7 +462,7 @@
                 icon="add"
                 label="Add Facility"
                 class="q-px-md"
-                @click.stop="openAddFacilityDialog()"
+                @click.stop="dialogOpen = true"
               />
             </div>
           </div>
@@ -603,7 +603,7 @@
                 <div
                   v-if="index === ctaInsertionIndex"
                   class="item-cta shadow-1 flex flex-center column q-pa-lg text-center"
-                  @click.stop="openAddFacilityDialog"
+                  @click.stop="dialogOpen = true"
                 >
                   <div class="cta-icon-wrapper q-mb-sm">
                     <q-icon name="add_business" size="28px" color="primary" />
@@ -626,7 +626,7 @@
                     icon="add"
                     label="Add Facility"
                     class="q-px-md"
-                    @click.stop="openAddFacilityDialog()"
+                    @click.stop="dialogOpen = true"
                   />
                 </div>
               </div>
@@ -729,6 +729,8 @@
         </section>
       </main>
     </div>
+
+    <AddFacilityDialog v-model="dialogOpen" />
   </div>
 </template>
 
@@ -772,12 +774,14 @@ import {
 import { TOWNS } from "../../utils/constants";
 
 // Components
+import AddFacilityDialog from "../shared/AddFacilityDialog.vue";
 import SelectTownFilter from "../shared/SelectTownFilter.vue";
 
 export default defineComponent({
   name: "AllFacilities",
 
   components: {
+    AddFacilityDialog,
     SelectTownFilter,
   },
 
@@ -833,6 +837,8 @@ export default defineComponent({
       { label: "Health Centre", value: "health centre" },
     ];
     const townOptions = ALL_TOWNS.map(({ town }) => town);
+
+    const dialogOpen = ref(false);
 
     // GET DEVICE LOCATION
     const locateUser = () => {
@@ -1450,11 +1456,6 @@ export default defineComponent({
       handleClearSearch();
     };
 
-    const openAddFacilityDialog = () => {
-      console.log("Open Add Facility Modal");
-      // Open Add Facility Modal
-    };
-
     const setMapExpanded = async (expanded: boolean) => {
       isMapExpanded.value = expanded;
 
@@ -1651,11 +1652,11 @@ export default defineComponent({
       handleCityFilter,
       getFacilityImage,
       ctaInsertionIndex,
-      openAddFacilityDialog,
       isMapExpanded,
       isMapVisible,
       layoutClasses,
       toggleListingsView,
+      dialogOpen,
     };
   },
 });

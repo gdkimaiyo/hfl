@@ -413,7 +413,7 @@
                 <div
                   v-if="index === ctaInsertionIndex"
                   class="item-cta shadow-1 flex flex-center column q-pa-lg text-center"
-                  @click.stop="openAddFacilityDialog"
+                  @click.stop="dialogOpen = true"
                 >
                   <div class="cta-icon-wrapper q-mb-sm">
                     <q-icon name="add_business" size="28px" color="primary" />
@@ -436,7 +436,7 @@
                     icon="add"
                     label="Add Facility"
                     class="q-px-md"
-                    @click.stop="openAddFacilityDialog()"
+                    @click.stop="dialogOpen = true"
                   />
                 </div>
               </div>
@@ -530,7 +530,7 @@
               <!-- CTA Card Standalone -->
               <div
                 class="item-cta standalone-cta shadow-1 flex flex-center column q-pa-lg text-center q-mt-md"
-                @click.stop="openAddFacilityDialog()"
+                @click.stop="dialogOpen = true"
               >
                 <div class="cta-icon-wrapper q-mb-sm">
                   <q-icon name="add_business" size="28px" color="primary" />
@@ -555,7 +555,7 @@
                   icon="add"
                   label="Add Facility"
                   class="q-px-md"
-                  @click.stop="openAddFacilityDialog()"
+                  @click.stop="dialogOpen = true"
                 />
               </div>
             </template>
@@ -568,6 +568,8 @@
         </section>
       </main>
     </div>
+
+    <AddFacilityDialog v-model="dialogOpen" />
   </div>
 </template>
 
@@ -608,12 +610,14 @@ import {
 import { DISTANCE } from "../../utils/constants";
 
 // Components
+import AddFacilityDialog from "../shared/AddFacilityDialog.vue";
 import SelectTownFilter from "../shared/SelectTownFilter.vue";
 
 export default defineComponent({
   name: "FacilitiesNearMe",
 
   components: {
+    AddFacilityDialog,
     SelectTownFilter,
   },
 
@@ -646,6 +650,8 @@ export default defineComponent({
 
     const distance = ref<Distance[]>(DISTANCE);
     const hoveredFacilityId = ref<number | null>(null);
+
+    const dialogOpen = ref(false);
 
     // GET DEVICE LOCATION
     const locateUser = () => {
@@ -1131,11 +1137,6 @@ export default defineComponent({
       void router.push({ name: "facilities", hash: `#${refName}` });
     };
 
-    const openAddFacilityDialog = () => {
-      console.log("Open Add Facility Modal");
-      // Open Add Facility Modal
-    };
-
     const toggleMapExpand = async () => {
       isMapExpanded.value = !isMapExpanded.value;
 
@@ -1343,8 +1344,8 @@ export default defineComponent({
       handleCityFilter,
       getFacilityImage,
       ctaInsertionIndex,
-      openAddFacilityDialog,
       isMapExpanded,
+      dialogOpen,
     };
   },
 });
@@ -1407,7 +1408,7 @@ export default defineComponent({
   flex-direction: row;
   gap: 20px;
   height: calc(100vh - 270px);
-  min-height: 500px;
+  min-height: 600px;
 }
 
 .side-content {
