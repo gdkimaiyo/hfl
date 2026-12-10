@@ -12,7 +12,10 @@
         <div class="row items-start justify-between no-wrap q-gutter-sm">
           <div>
             <h3 :id="dialogTitleId" class="text-h6 text-weight-bold q-my-none">Add Facility</h3>
-            <p v-if="!submitted" class="facility-dialog-subtitle q-mb-none q-mt-xs">
+            <p
+              v-if="!submitted && !verificationId"
+              class="facility-dialog-subtitle q-mb-none q-mt-xs"
+            >
               Enter the facility’s details and a contact email address so we can follow up on this
               request.
             </p>
@@ -30,6 +33,7 @@
         </div>
       </q-card-section>
 
+      <!-- Step 3: Submitted -->
       <template v-if="submitted">
         <q-card-section class="q-pt-lg q-pb-md col" role="status">
           <p class="text-body1 text-weight-bold text-grey-9 q-mb-xs">Request submitted</p>
@@ -38,11 +42,100 @@
           </p>
         </q-card-section>
         <q-card-actions align="right" class="facility-dialog-actions">
-          <q-btn v-close-popup autofocus unelevated no-caps color="primary" label="Done" />
+          <q-btn v-close-popup autofocus unelevated rounded no-caps color="primary" label="Done" />
         </q-card-actions>
       </template>
 
-      <q-form v-else @submit="submit" class="col flex column no-wrap">
+      <!-- Step 2: Email Verification -->
+      <q-form
+        v-else-if="isVerifyingStep && verificationId"
+        @submit="verifyAndSubmit"
+        class="col flex column no-wrap"
+      >
+        <q-card-section class="facility-dialog-body col">
+          <h4 class="text-subtitle1 text-weight-bold text-grey-9 q-my-none">
+            Verify your contact email
+          </h4>
+          <p class="text-body2 text-grey-8 q-mt-xs q-mb-md">
+            Enter the 6-digit code sent to
+            <strong>{{ form.contactEmail.trim() }}</strong
+            >. It expires in 10 minutes.
+          </p>
+
+          <div class="otp-grid" role="group" aria-label="Six-digit verification code">
+            <input
+              v-for="(_, index) in 6"
+              :key="index"
+              :ref="(el) => setOtpInputRef(el, index)"
+              :value="codeDigits[index]"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
+              :autocomplete="index === 0 ? 'one-time-code' : 'off'"
+              :aria-label="`Verification digit ${index + 1} of 6`"
+              :disabled="isSubmitting"
+              :class="[
+                'otp-box',
+                { 'otp-box--filled': !!codeDigits[index], 'otp-box--error': !!submissionError },
+              ]"
+              @input="onOtpInput(index, $event)"
+              @keydown="onOtpKeydown(index, $event)"
+              @paste="onOtpPaste($event)"
+            />
+          </div>
+
+          <div v-if="submissionError" class="facility-alert q-mt-md" role="alert">
+            <q-icon
+              name="error_outline"
+              size="18px"
+              class="facility-alert-icon"
+              aria-hidden="true"
+            />
+            <span>{{ submissionError }}</span>
+          </div>
+
+          <div class="otp-resend-row q-mt-md">
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="primary"
+              icon="refresh"
+              label="Resend Verification Code"
+              class="otp-resend-btn"
+              :disable="isSubmitting"
+              @click="requestCode(true)"
+            />
+          </div>
+        </q-card-section>
+
+        <q-card-actions align="between" class="facility-dialog-actions">
+          <q-btn
+            flat
+            no-caps
+            color="grey-8"
+            icon="arrow_back"
+            label="Edit Details"
+            class="facility-secondary-btn"
+            :disable="isSubmitting"
+            @click="editDetails"
+          />
+          <q-btn
+            unelevated
+            rounded
+            no-caps
+            color="primary"
+            type="submit"
+            label="Verify & Submit Request"
+            class="facility-action-btn"
+            :loading="isSubmitting"
+          />
+        </q-card-actions>
+      </q-form>
+
+      <!-- Step 1: Facility Details Form -->
+      <q-form v-else @submit="handleStepOneSubmit" class="col flex column no-wrap">
         <q-card-section class="facility-dialog-body col">
           <div v-for="field in fields" :key="field.key">
             <q-select
@@ -119,18 +212,26 @@
             />
           </div>
 
-          <div v-if="submissionError" class="text-negative text-body2 q-mt-xs" role="alert">
-            {{ submissionError }}
+          <div v-if="submissionError" class="facility-alert q-mt-xs" role="alert">
+            <q-icon
+              name="error_outline"
+              size="18px"
+              class="facility-alert-icon"
+              aria-hidden="true"
+            />
+            <span>{{ submissionError }}</span>
           </div>
         </q-card-section>
 
         <q-card-actions align="right" class="facility-dialog-actions">
           <q-btn
             unelevated
+            rounded
             no-caps
             color="primary"
             type="submit"
-            label="Submit Request"
+            :label="hasPendingVerificationForCurrentEmail ? 'Continue' : 'Next'"
+            class="facility-action-btn"
             :loading="isSubmitting"
           />
         </q-card-actions>
@@ -142,8 +243,8 @@
 <script lang="ts">
 import { isAxiosError } from "axios";
 import { useQuasar } from "quasar";
-import { computed, defineComponent, ref, useId, watch } from "vue";
-import { submitFacility } from "../../services/facility.service";
+import { computed, defineComponent, nextTick, ref, useId, watch } from "vue";
+import { requestFacilityVerification, submitFacility } from "../../services/facility.service";
 import type { FacilitySubmission } from "../../types/facility.types";
 import { COUNTIES, FACILITY_LEVEL_OPTIONS, FACILITY_TYPE_OPTIONS } from "../../utils/constants";
 
@@ -253,6 +354,8 @@ const createEmptyForm = (): ExtendedFacilityForm => ({
   contactEmail: "",
 });
 
+const createEmptyDigits = (): string[] => ["", "", "", "", "", ""];
+
 export default defineComponent({
   name: "AddFacilityDialog",
 
@@ -275,11 +378,24 @@ export default defineComponent({
     const form = ref<ExtendedFacilityForm>(createEmptyForm());
     const isSubmitting = ref(false);
     const submitted = ref(false);
+    const verificationId = ref("");
+    const verifiedEmail = ref("");
+    const isVerifyingStep = ref(false);
+    const codeDigits = ref<string[]>(createEmptyDigits());
+    const otpInputs = ref<(HTMLInputElement | null)[]>([]);
     const submissionError = ref("");
     const fieldErrors = ref<FieldErrors>({});
 
     const $q = useQuasar();
     const isMobile = computed(() => $q.screen.lt.sm);
+    const code = computed(() => codeDigits.value.join(""));
+
+    const hasPendingVerificationForCurrentEmail = computed(() => {
+      const currentEmail = form.value.contactEmail.trim().toLowerCase();
+      return Boolean(
+        verificationId.value && verifiedEmail.value && currentEmail === verifiedEmail.value,
+      );
+    });
 
     watch(
       () => props.modelValue,
@@ -296,8 +412,88 @@ export default defineComponent({
     const resetDialogState = () => {
       form.value = createEmptyForm();
       submitted.value = false;
+      verificationId.value = "";
+      verifiedEmail.value = "";
+      isVerifyingStep.value = false;
+      codeDigits.value = createEmptyDigits();
       submissionError.value = "";
       fieldErrors.value = {};
+    };
+
+    const setOtpInputRef = (el: unknown, index: number) => {
+      otpInputs.value[index] = el instanceof HTMLInputElement ? el : null;
+    };
+
+    const focusOtpIndex = (index: number) => {
+      const clamped = Math.max(0, Math.min(5, index));
+      void nextTick(() => {
+        otpInputs.value[clamped]?.focus();
+      });
+    };
+
+    const clearCodeDigits = () => {
+      codeDigits.value = createEmptyDigits();
+    };
+
+    const onOtpInput = (index: number, event: Event) => {
+      const input = event.target as HTMLInputElement;
+      const digitsOnly = input.value.replace(/\D/g, "");
+
+      if (!digitsOnly) {
+        codeDigits.value[index] = "";
+        submissionError.value = "";
+        return;
+      }
+
+      if (digitsOnly.length > 1) {
+        const chars = digitsOnly.slice(0, 6 - index).split("");
+        chars.forEach((char, offset) => {
+          codeDigits.value[index + offset] = char;
+        });
+        submissionError.value = "";
+        focusOtpIndex(Math.min(5, index + chars.length));
+        return;
+      }
+
+      codeDigits.value[index] = digitsOnly;
+      submissionError.value = "";
+      if (index < 5) {
+        focusOtpIndex(index + 1);
+      }
+    };
+
+    const onOtpKeydown = (index: number, event: KeyboardEvent) => {
+      if (event.key === "Backspace") {
+        if (!codeDigits.value[index] && index > 0) {
+          codeDigits.value[index - 1] = "";
+          submissionError.value = "";
+          focusOtpIndex(index - 1);
+        } else {
+          codeDigits.value[index] = "";
+          submissionError.value = "";
+        }
+      } else if (event.key === "ArrowLeft" && index > 0) {
+        event.preventDefault();
+        focusOtpIndex(index - 1);
+      } else if (event.key === "ArrowRight" && index < 5) {
+        event.preventDefault();
+        focusOtpIndex(index + 1);
+      }
+    };
+
+    const onOtpPaste = (event: ClipboardEvent) => {
+      event.preventDefault();
+      const pasted = event.clipboardData?.getData("text")?.replace(/\D/g, "") ?? "";
+      if (!pasted) return;
+
+      const chars = pasted.slice(0, 6).split("");
+      const next = createEmptyDigits();
+      chars.forEach((char, idx) => {
+        next[idx] = char;
+      });
+      codeDigits.value = next;
+      submissionError.value = "";
+      focusOtpIndex(Math.min(5, chars.length));
     };
 
     const getFieldRules = (key: keyof ExtendedFacilityForm) => {
@@ -306,41 +502,99 @@ export default defineComponent({
       return requiredRules;
     };
 
-    const submit = async () => {
+    const getSubmission = (): FacilitySubmission => {
+      const { name, type, level, state, city, address, email, contactEmail } = form.value;
+      return {
+        name: name.trim(),
+        type: type.trim(),
+        level,
+        state: state.trim(),
+        city: city.trim(),
+        email: email?.trim() || "",
+        address: address.trim(),
+        contactEmail: contactEmail.trim(),
+      };
+    };
+
+    const editDetails = () => {
+      isVerifyingStep.value = false;
+      submissionError.value = "";
+    };
+
+    const requestCode = async (forceResend = false) => {
       if (isSubmitting.value) return;
 
-      const { name, type, level, state, city, address, email, contactEmail } = form.value;
+      const submission = getSubmission();
+      const normalizedEmail = submission.contactEmail.toLowerCase();
+
+      // Reuse existing verification session if the user went back and didn't change contactEmail
+      if (!forceResend && verificationId.value && verifiedEmail.value === normalizedEmail) {
+        submissionError.value = "";
+        isVerifyingStep.value = true;
+        focusOtpIndex(0);
+        return;
+      }
+
       isSubmitting.value = true;
       submissionError.value = "";
       fieldErrors.value = {};
 
       try {
-        await submitFacility({
-          name: name.trim(),
-          type: type.trim(),
-          level: level ?? undefined,
-          state: state.trim(),
-          city: city.trim(),
-          email: email?.trim() || undefined,
-          address: address.trim(),
-          contactEmail: contactEmail.trim(),
-        } as FacilitySubmission);
+        const newVerificationId = await requestFacilityVerification(submission);
+        verificationId.value = newVerificationId;
+        verifiedEmail.value = normalizedEmail;
+        clearCodeDigits();
+        isVerifyingStep.value = true;
+        focusOtpIndex(0);
+      } catch (error) {
+        if (isAxiosError<{ data?: FieldErrors; message?: string }>(error)) {
+          const response = error.response;
+          if (response?.status === 400) {
+            const errors = response.data?.data;
+            for (const { key } of fields) {
+              if (typeof errors?.[key] === "string") fieldErrors.value[key] = errors[key];
+            }
+            verificationId.value = "";
+            verifiedEmail.value = "";
+            editDetails();
+            submissionError.value = "Check the facility details and try again.";
+            return;
+          }
+          if (response?.status === 429 && response.data.message) {
+            submissionError.value = response.data.message;
+            return;
+          }
+        }
+        submissionError.value = "We couldn’t send a verification code. Please try again.";
+      } finally {
+        isSubmitting.value = false;
+      }
+    };
 
-        form.value = createEmptyForm();
+    const handleStepOneSubmit = () => requestCode(false);
+
+    const verifyAndSubmit = async () => {
+      if (isSubmitting.value || !verificationId.value) return;
+
+      if (!/^\d{6}$/.test(code.value)) {
+        submissionError.value = "Please enter all 6 digits of your verification code.";
+        const firstEmpty = codeDigits.value.findIndex((d) => !d);
+        focusOtpIndex(firstEmpty === -1 ? 0 : firstEmpty);
+        return;
+      }
+
+      isSubmitting.value = true;
+      submissionError.value = "";
+
+      try {
+        await submitFacility(getSubmission(), verificationId.value, code.value);
+        resetDialogState();
         submitted.value = true;
       } catch (error) {
-        if (isAxiosError<{ data?: FieldErrors }>(error) && error.response?.status === 400) {
-          const errors = error.response.data?.data;
-          for (const { key } of fields) {
-            if (typeof errors?.[key] === "string") {
-              fieldErrors.value[key] = errors[key];
-            }
-          }
-          submissionError.value = "Check the facility details and try again.";
-        } else {
-          submissionError.value =
-            "We couldn’t confirm your request was received. Please try again later.";
-        }
+        submissionError.value =
+          isAxiosError<{ message?: string }>(error) && error.response?.status === 422
+            ? "This code is incorrect or no longer valid. Check it or request a new code."
+            : "We couldn’t confirm your submission. Please try again.";
       } finally {
         isSubmitting.value = false;
       }
@@ -363,7 +617,18 @@ export default defineComponent({
       fieldErrors,
       handleDialogUpdate,
       resetDialogState,
-      submit,
+      handleStepOneSubmit,
+      requestCode,
+      verifyAndSubmit,
+      editDetails,
+      verificationId,
+      isVerifyingStep,
+      hasPendingVerificationForCurrentEmail,
+      codeDigits,
+      setOtpInputRef,
+      onOtpInput,
+      onOtpKeydown,
+      onOtpPaste,
       isMobile,
     };
   },
@@ -418,6 +683,97 @@ $primary-navy: var(--q-primary, #0d1441);
   padding: 12px 20px 18px;
   background-color: #f8fafc;
   border-top: 1px solid #e2e8f0;
+  gap: 10px;
+}
+
+.facility-action-btn {
+  font-weight: 600;
+  padding: 6px 18px;
+}
+
+.facility-secondary-btn {
+  font-weight: 500;
+}
+
+/* 6-Digit OTP Input Boxes */
+.otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 48px));
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.otp-box {
+  width: 100%;
+  height: 52px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:focus {
+    background-color: #ffffff;
+    border-color: $primary-navy;
+    box-shadow: 0 0 0 3px rgba(13, 20, 65, 0.14);
+  }
+
+  &.otp-box--filled {
+    background-color: #ffffff;
+    border-color: rgba(13, 20, 65, 0.45);
+  }
+
+  &.otp-box--error {
+    background-color: #fef2f2;
+    border-color: #dc2626;
+
+    &:focus {
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.otp-resend-row {
+  display: flex;
+  align-items: center;
+}
+
+.otp-resend-btn {
+  font-weight: 600;
+  padding-left: 2px;
+  padding-right: 6px;
+}
+
+/* Alert Banner */
+.facility-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.facility-alert-icon {
+  flex: none;
+  margin-top: 1px;
+  color: #dc2626;
 }
 
 @media (max-width: 599px) {
@@ -433,6 +789,16 @@ $primary-navy: var(--q-primary, #0d1441);
   .facility-dialog-body {
     max-height: none;
     flex: 1 1 auto;
+  }
+
+  .otp-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .otp-box {
+    height: 48px;
+    font-size: 1.125rem;
   }
 }
 </style>

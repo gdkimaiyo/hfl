@@ -3,8 +3,25 @@ import { BACKEND_API } from "../secrets.config";
 import type { FacilitySubmission } from "../types/facility.types";
 import type { Coordinates } from "../types/user.types";
 
-export const submitFacility = async (submission: FacilitySubmission): Promise<void> => {
-  await axios.post(`${BACKEND_API}/api/v1/facilities/submissions`, submission, { timeout: 15000 });
+const submissionsUrl = `${BACKEND_API}/api/v1/facilities/submissions`;
+
+export const requestFacilityVerification = async (
+  submission: FacilitySubmission,
+): Promise<string> => {
+  const response = await axios.post<{ data: { verificationId: string } }>(
+    `${submissionsUrl}/verification`,
+    submission,
+    { timeout: 45000 },
+  );
+  return response.data.data.verificationId;
+};
+
+export const submitFacility = async (
+  submission: FacilitySubmission,
+  verificationId: string,
+  code: string,
+): Promise<void> => {
+  await axios.post(submissionsUrl, { ...submission, verificationId, code }, { timeout: 15000 });
 };
 
 export const getAllFacilities = async (
