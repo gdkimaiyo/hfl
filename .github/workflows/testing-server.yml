@@ -46,3 +46,5 @@ jobs:
           PORT: ${{ secrets.PORT }}
           REDIS_URL: ${{ secrets.REDIS_URL }}
           DB_URL: ${{ secrets.DB_URL }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
