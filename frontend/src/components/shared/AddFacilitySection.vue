@@ -53,6 +53,10 @@ const steps: CtaStep[] = [
     body: "Provide your facility’s name, type, town or city, street address, and contact email.",
   },
   {
+    title: "Verify your contact email",
+    body: "Enter the six-digit code sent to your email to submit your request.",
+  },
+  {
     title: "Admin review and approval",
     body: "Our team verifies the submitted details and publishes approved facilities to the directory.",
   },
@@ -133,7 +137,7 @@ $primary-navy: var(--q-primary, #0d1441);
   margin: 32px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
