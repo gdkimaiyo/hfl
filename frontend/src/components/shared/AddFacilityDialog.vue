@@ -521,6 +521,15 @@ export default defineComponent({
       submissionError.value = "";
     };
 
+    const showDetailsErrors = (errors: FieldErrors | undefined) => {
+      fieldErrors.value = {};
+      for (const { key } of fields) {
+        if (typeof errors?.[key] === "string") fieldErrors.value[key] = errors[key];
+      }
+      editDetails();
+      submissionError.value = "Check the facility details and try again.";
+    };
+
     const requestCode = async (forceResend = false) => {
       if (isSubmitting.value) return;
 
@@ -550,14 +559,9 @@ export default defineComponent({
         if (isAxiosError<{ data?: FieldErrors; message?: string }>(error)) {
           const response = error.response;
           if (response?.status === 400) {
-            const errors = response.data?.data;
-            for (const { key } of fields) {
-              if (typeof errors?.[key] === "string") fieldErrors.value[key] = errors[key];
-            }
             verificationId.value = "";
             verifiedEmail.value = "";
-            editDetails();
-            submissionError.value = "Check the facility details and try again.";
+            showDetailsErrors(response.data?.data);
             return;
           }
           if (response?.status === 429 && response.data.message) {
@@ -591,8 +595,13 @@ export default defineComponent({
         resetDialogState();
         submitted.value = true;
       } catch (error) {
+        const response = isAxiosError<{ data?: FieldErrors }>(error) ? error.response : undefined;
+        if (response?.status === 400) {
+          showDetailsErrors(response.data?.data);
+          return;
+        }
         submissionError.value =
-          isAxiosError<{ message?: string }>(error) && error.response?.status === 422
+          response?.status === 422
             ? "This code is incorrect or no longer valid. Check it or request a new code."
             : "We couldn’t confirm your submission. Please try again.";
       } finally {

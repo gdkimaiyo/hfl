@@ -62,11 +62,12 @@ class FacilityController {
       const subject = "Verify your HFL facility listing request";
       const emailTemplate = "facility-email-verification";
 
-      const emailBody = await EmailService.getEmailTemplate({ code }, emailTemplate);
       try {
+        const emailBody = await EmailService.getEmailTemplate({ code }, emailTemplate);
         await EmailService.sendEmail(from, to, subject, emailBody);
       } catch (error) {
         await facilityService.deleteEmailVerificationCode(recipient, verificationId);
+        throw error;
       }
 
       return ResponseHelper.sendResponse(res, 200, "Verification code sent", { verificationId });
