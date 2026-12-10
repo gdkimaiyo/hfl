@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import facilityService from "../facility.service"; // Adjust path as needed
+import facilityService from "../facility.service";
 import mockdb from "../../../test-db";
 import { Facility as facilityModel } from "../../../db";
 

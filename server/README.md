@@ -23,3 +23,7 @@ Run application tests.
 #### `yarn lint`
 
 Check for linting errors.
+
+### Facility submission email verification
+
+Set `GMAIL_USER` and `GMAIL_APP_PASSWORD` in the server environment to enable delivery of facility verification codes. Keep the app password in server configuration.

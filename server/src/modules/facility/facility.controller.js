@@ -1,11 +1,14 @@
 import { orderBy } from "lodash";
 import Joi from "@hapi/joi";
+import { randomInt } from "crypto";
 
 import facilityService from "./facility.service";
 import JoiHelper from "../../helpers/joi.helper";
 import ResponseHelper from "../../helpers/response.helper";
+import EmailService from "../../utils/email.service";
+import environment from "../../config/environment";
 
-const facilitySubmissionSchema = Joi.object({
+const facilityDetailsSchema = Joi.object({
   name: Joi.string().trim().max(150).required(),
   type: Joi.string().trim().max(80).required(),
   level: Joi.number().integer().min(1).max(6).required(),
@@ -25,16 +28,54 @@ const facilitySubmissionSchema = Joi.object({
     .allow("", null),
 }).required();
 
+const facilitySubmissionSchema = facilityDetailsSchema.keys({
+  verificationId: Joi.string().hex().length(24).required(),
+  code: Joi.string()
+    .pattern(/^\d{6}$/)
+    .required(),
+});
+
+const { GMAIL_USER } = environment;
+
 /**
  * FacilityController.
  */
 class FacilityController {
-  /**
-   * Validates incoming facility submission data and creates a pending listing request
-   * @param {Object} req - Express request object containing facility submission fields in req.body
-   * @param {Object} res - Express response object
-   * @returns {Promise<Object>} JSON response indicating creation status or validation/server error
-   */
+  static async requestSubmissionCode(req, res) {
+    const { error, value } = facilityDetailsSchema.validate(req.body);
+    if (error) {
+      const { errorMessage, ...fieldErrors } = JoiHelper.handleError(error.details);
+      return ResponseHelper.sendResponse(res, 400, errorMessage, fieldErrors);
+    }
+
+    try {
+      const code = String(randomInt(0, 1000000)).padStart(6, "0");
+      const recipient = value.contactEmail.toLowerCase();
+
+      const verificationId = await facilityService.saveEmailVerificationCode(recipient, code);
+      if (!verificationId) {
+        return ResponseHelper.sendResponse(res, 429, "Wait at least one minute before requesting another code.");
+      }
+
+      const from = GMAIL_USER;
+      const to = value.contactEmail;
+      const subject = "Verify your HFL facility listing request";
+      const emailTemplate = "facility-email-verification";
+
+      const emailBody = await EmailService.getEmailTemplate({ code }, emailTemplate);
+      try {
+        await EmailService.sendEmail(from, to, subject, emailBody);
+      } catch (error) {
+        await facilityService.deleteEmailVerificationCode(recipient, verificationId);
+      }
+
+      return ResponseHelper.sendResponse(res, 200, "Verification code sent", { verificationId });
+    } catch (error) {
+      console.error("Error sending facility verification code:", error.code || error.name);
+      return ResponseHelper.sendResponse(res, 503, "Unable to send a verification code. Please try again.");
+    }
+  }
+
   static async submitFacility(req, res) {
     const submission = JoiHelper.validateSubmission(req.body, facilitySubmissionSchema);
     if (submission.errorMessage) {
@@ -42,8 +83,16 @@ class FacilityController {
       return ResponseHelper.sendResponse(res, 400, errorMessage, fieldErrors);
     }
 
+    const { verificationId, code, ...details } = submission;
     try {
-      await facilityService.submitFacility(submission);
+      if (!(await EmailService.verifyFacilityEmailCode(details.contactEmail, verificationId, code))) {
+        return ResponseHelper.sendResponse(
+          res,
+          422,
+          "The code is incorrect, expired, or has reached its attempt limit.",
+        );
+      }
+      await facilityService.submitFacility(details, verificationId);
       return ResponseHelper.sendResponse(res, 201, "Facility listing request received", null);
     } catch (error) {
       console.error("Error saving facility listing request:", error.name);
