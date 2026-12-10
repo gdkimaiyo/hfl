@@ -2,6 +2,14 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
+const capacitySchema = new Schema(
+  {
+    inpatient: { type: Number, min: 0, validate: Number.isSafeInteger },
+    outpatient: { type: Number, min: 0, validate: Number.isSafeInteger }, // Patients per day
+  },
+  { _id: false },
+);
+
 const propertiesSchema = new Schema(
   {
     phone: { type: String, required: false },
@@ -19,6 +27,8 @@ const propertiesSchema = new Schema(
     distance: { type: Number, required: false },
     isPrivate: { type: Boolean, required: true, default: false },
     image: { type: String, required: false },
+    insurances: { type: [String], required: false, default: undefined },
+    capacity: capacitySchema,
   },
   { _id: false },
 );

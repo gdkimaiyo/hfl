@@ -1,7 +1,7 @@
 import distance from "@turf/distance";
 import { point } from "@turf/helpers";
 import mongoose from "mongoose";
-import { Facility, FacilitySubmission, FacilityEmailVerification } from "../../db";
+import { Facility, FacilitySubmission, FacilityEmailVerification, ServiceModel } from "../../db";
 import { codeDigest } from "../../utils/email.service";
 
 const codeLifetime = 10 * 60 * 1000;
@@ -68,13 +68,20 @@ class FacilityService {
   }
 
   /**
-   * Get a single facility by ID.
+   * Get a single facility and its services by ID.
    * @param {string} facilityId - The ID of the facility.
    * @returns {Promise<Object|null>} Facility object or null if not found.
    */
   async getOne(facilityId) {
-    const data = await Facility.findOne({ _id: facilityId }).exec();
-    return data;
+    const facility = await Facility.findById(facilityId).exec();
+    if (!facility) return null;
+
+    const services = await ServiceModel.find({ facilityId: facility._id }, "name description offers -_id")
+      .sort({ name: 1, _id: 1 })
+      .lean()
+      .exec();
+
+    return { ...facility.toJSON(), services };
   }
 
   /**
