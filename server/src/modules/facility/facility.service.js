@@ -1,6 +1,11 @@
 import distance from "@turf/distance";
 import { point } from "@turf/helpers";
-import { Facility, FacilitySubmission } from "../../db";
+import mongoose from "mongoose";
+import { Facility, FacilitySubmission, FacilityEmailVerification } from "../../db";
+import { codeDigest } from "../../utils/email.service";
+
+const codeLifetime = 10 * 60 * 1000;
+const resendDelay = 60 * 1000;
 
 class FacilityService {
   /**
@@ -8,10 +13,49 @@ class FacilityService {
    * @param {Object} data - Validated facility submission payload
    * @returns {Promise<Object>} Saved FacilitySubmission document
    */
-  async submitFacility(data) {
+  async submitFacility(data, verificationId) {
+    if (verificationId) {
+      // The challenge ID makes retries and concurrent verification requests idempotent.
+      return FacilitySubmission.findOneAndUpdate(
+        { _id: verificationId },
+        { $setOnInsert: { ...data, isConfirmed: false } },
+        { upsert: true, new: true, runValidators: true },
+      );
+    }
+
     const submission = new FacilitySubmission({ ...data, isConfirmed: false });
     const result = await submission.save();
     return result;
+  }
+
+  async saveEmailVerificationCode(email, code) {
+    const now = Date.now();
+    const verificationId = new mongoose.Types.ObjectId();
+
+    try {
+      await FacilityEmailVerification.updateOne(
+        { _id: email, nextSendAt: { $lte: new Date(now) } },
+        {
+          $set: {
+            verificationId,
+            digest: codeDigest(verificationId, code),
+            attempts: 0,
+            expiresAt: new Date(now + codeLifetime),
+            nextSendAt: new Date(now + resendDelay),
+          },
+        },
+        { upsert: true },
+      );
+    } catch (error) {
+      if (error.code === 11000) return null;
+      throw error;
+    }
+
+    return verificationId.toString();
+  }
+
+  async deleteEmailVerificationCode(email, verificationId) {
+    await FacilityEmailVerification.deleteOne({ _id: email, verificationId });
   }
 
   /**

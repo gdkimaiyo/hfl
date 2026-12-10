@@ -18,6 +18,7 @@ facilityRouter.get("/facilities", FacilityController.getFacilities);
  * @returns {Object} 400 - Validation error with field errors
  * @returns {Object} 500 - Unable to save the facility listing request
  */
+facilityRouter.post("/facilities/submissions/verification", FacilityController.requestSubmissionCode);
 facilityRouter.post("/facilities/submissions", FacilityController.submitFacility);
 
 /**
