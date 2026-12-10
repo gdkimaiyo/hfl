@@ -1,11 +1,13 @@
 import { createHmac } from "crypto";
+import { resolve } from "path";
+import { create } from "express-handlebars";
 import nodemailer from "nodemailer";
 import environment from "../config/environment";
-import { hbs } from "../app";
 
 import { FacilityEmailVerification } from "../db";
 
 const { GMAIL_USER, GMAIL_APP_PASSWORD } = environment;
+const emailRenderer = create();
 
 const maxAttempts = 5;
 
@@ -69,9 +71,8 @@ class EmailService {
    * @returns {Promise<string>} - Returns the rendered HTML email template.
    */
   static async getEmailTemplate(data, emailType) {
-    const templatePath = `${hbs.baseTemplates}/email/${emailType}.html`;
-    const template = await hbs.render(templatePath, data);
-    return template;
+    const templatePath = resolve(__dirname, "../views/email", `${emailType}.html`);
+    return emailRenderer.render(templatePath, data);
   }
 
   static async verifyFacilityEmailCode(email, verificationId, code) {
