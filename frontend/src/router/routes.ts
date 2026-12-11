@@ -14,7 +14,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: "/facility-details/:id",
         name: "facility-details",
-        component: () => import("pages/AboutUs.vue"), // TODO : Update component
+        component: () => import("pages/FacilityDetails.vue"),
         props: true,
       },
       {

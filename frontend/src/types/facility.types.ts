@@ -3,7 +3,7 @@ export type FacilityFeature = {
   type: "Feature";
   name: string;
   geometry: {
-    point: "Point";
+    type: "Point";
     coordinates: [number, number]; // [longitude, latitude]
   };
   properties: Property;
@@ -40,6 +40,27 @@ export interface FacilityGeoJSON {
     grandTotal: number;
     totalPages: number;
   };
+}
+
+export type FacilityDetails = FacilityFeature & {
+  properties: Property & {
+    insurances?: string[];
+    capacity?: {
+      inpatient?: number;
+      outpatient?: number;
+    };
+  };
+  services: {
+    name: string;
+    description: string;
+    offers?: string[];
+  }[];
+};
+
+export interface FacilityMapMeta {
+  name: string;
+  address?: string;
+  imageUrl?: string;
 }
 
 export type Distance = {
