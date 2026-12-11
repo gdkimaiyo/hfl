@@ -150,6 +150,17 @@
               <q-chip dense outline color="white">
                 {{ currentFacility.properties.isPrivate ? "Private" : "Public" }}
               </q-chip>
+              <q-btn
+                outline
+                color="white"
+                rounded
+                no-caps
+                size="sm"
+                @click.stop="navigateToFacilityDetails(currentFacility)"
+              >
+                View Services
+                <q-icon name="open_in_new" size="14px" class="q-ml-xs" />
+              </q-btn>
             </div>
           </div>
         </div>
@@ -475,6 +486,17 @@ export default defineComponent({
       }
     };
 
+    // Open individual facility details page
+    const navigateToFacilityDetails = (facility: FacilityFeature) => {
+      const facilityId = facility._id;
+      if (!facilityId) return;
+
+      void router.push({
+        name: "facility-details",
+        params: { id: String(facilityId) },
+      });
+    };
+
     // HELPER FUNCTIONS
     const initializeHeroMap = async (data: FacilityGeoJSON) => {
       await nextTick();
@@ -560,6 +582,7 @@ export default defineComponent({
       goTo,
       fetchFacilitiesError,
       handleRetry,
+      navigateToFacilityDetails,
     };
   },
 });

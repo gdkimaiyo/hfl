@@ -79,7 +79,7 @@
           </div>
         </aside>
 
-        <section class="map-locations">
+        <section v-if="!isMobile" class="map-locations">
           <q-skeleton type="rect" height="100%" animation="wave" class="basemap-skeleton" />
         </section>
       </main>
@@ -261,7 +261,7 @@
         </div>
 
         <!-- Helpful Tip Bar -->
-        <div class="info text-caption text-grey-7 flex items-center q-mt-xs">
+        <div v-if="!isMobile" class="info text-caption text-grey-7 flex items-center q-mt-xs">
           <q-icon name="info" size="16px" class="q-mr-xs text-primary" />
           Click on any facility card or map marker to draw a navigation route.
         </div>
@@ -311,7 +311,7 @@
                   :id="'listing-' + facility.properties.id"
                   class="item"
                   :class="{ 'is-selected': selectedFacility === facility.properties.id }"
-                  @click="showFacility(facility.properties.id ?? 0)"
+                  @click="showFacility(facility)"
                 >
                   <div class="image-wrapper">
                     <q-img
@@ -384,24 +384,26 @@
                     </div>
 
                     <!-- Distance and Actions Footer -->
-                    <div
-                      class="row items-center justify-between text-primary text-bold pt-xs"
-                      v-if="facility.properties.distance !== undefined"
-                    >
-                      <div class="flex items-center text-caption text-weight-bold">
+                    <div class="row items-center justify-between text-primary text-bold pt-xs">
+                      <div
+                        v-if="facility.properties.distance !== undefined"
+                        class="flex items-center text-caption text-weight-bold"
+                      >
                         <q-icon name="directions_car" size="14px" class="q-mr-xs" />
                         {{ facility.properties.distance }} km away
                       </div>
-                      <div class="q-mb-md">
+                      <div class="q-mb-md q-ml-auto">
                         <q-btn
-                          flat
+                          :flat="!isMobile"
+                          :unelevated="isMobile"
+                          :color="isMobile ? 'primary' : undefined"
                           rounded
                           no-caps
-                          class="facility-card-action-btn"
+                          :class="isMobile ? '' : 'facility-card-action-btn'"
                           size="sm"
-                          @click.stop
+                          @click.stop="navigateToFacilityDetails(facility)"
                         >
-                          Services
+                          {{ isMobile ? "View Facility" : "View Services" }}
                           <q-icon name="open_in_new" size="14px" class="q-ml-xs" />
                         </q-btn>
                       </div>
@@ -563,7 +565,7 @@
         </section>
 
         <!-- RIGHT CONTENT: Sticky Map -->
-        <section class="map-locations">
+        <section v-if="!isMobile" class="map-locations">
           <div id="mapContainer" class="basemap"></div>
         </section>
       </main>
@@ -584,7 +586,7 @@ import {
   nextTick,
   watch,
 } from "vue";
-import { Notify } from "quasar";
+import { Notify, Screen } from "quasar";
 import { useRouter } from "vue-router";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
@@ -604,7 +606,6 @@ import {
   createPopUp,
   getErrorMessage,
   getFacilityImage,
-  isHandset,
   MaximizeControl,
 } from "../../utils/helpers";
 import { DISTANCE } from "../../utils/constants";
@@ -623,6 +624,7 @@ export default defineComponent({
 
   setup() {
     const accessToken = ref(MAPBOX_TOKEN);
+    const isMobile = computed(() => Screen.width <= 768);
     const selectedFacility = ref<number | null>(null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const map = shallowRef<any>(null);
@@ -844,11 +846,18 @@ export default defineComponent({
       });
     };
 
+    const navigateToFacilityDetails = (facility: FacilityFeature) => {
+      if (!facility._id) return;
+      void router.push({ name: "facility-details", params: { id: facility._id } });
+    };
+
     // MAP INTERACTION
-    const showFacility = (facilityId: number) => {
-      if (isHandset()) {
-        void router.push({ name: "home", hash: "#map-section" });
+    const showFacility = (facility: FacilityFeature) => {
+      if (isMobile.value) {
+        navigateToFacilityDetails(facility);
+        return;
       }
+      const facilityId = facility.properties.id ?? 0;
       selectedFacility.value = facilityId;
 
       const targetFacility = displayedFacilities.value.find(
@@ -872,6 +881,7 @@ export default defineComponent({
     // Triggered when a user hovers over a facility item in the list.
     // Displays the map popup and focuses the facility without drawing routes.
     const hoverFacility = (facilityId: number) => {
+      if (isMobile.value) return;
       if (hoveredFacilityId.value === facilityId) return;
 
       hoveredFacilityId.value = facilityId;
@@ -955,7 +965,7 @@ export default defineComponent({
         map.value.addControl(nav, "top-right");
 
         // Add custom maximize control with callback handler
-        if (!isHandset()) {
+        if (!isMobile.value) {
           // maxControlInstance = new MaximizeControl(toggleMapExpand);
           maxControlInstance = new MaximizeControl(() => {
             void toggleMapExpand();
@@ -1198,6 +1208,7 @@ export default defineComponent({
 
     const initializeMap = async (data: FacilityFeature[]) => {
       await nextTick();
+      if (isMobile.value) return;
       if (document.getElementById("mapContainer")) {
         // If map instance already exists, resize it; otherwise create it
         if (map.value) {
@@ -1210,7 +1221,7 @@ export default defineComponent({
         const unwatch = watch(isInLoadingState, async (loading) => {
           if (!loading) {
             await nextTick();
-            if (document.getElementById("mapContainer")) {
+            if (!isMobile.value && document.getElementById("mapContainer")) {
               mapboxMap(data);
             }
             unwatch();
@@ -1235,6 +1246,18 @@ export default defineComponent({
       if (map.value) {
         addMarkers(newFeatures);
         if (userLocation.value) fitMapToVisibleFacilities(newFeatures);
+      }
+    });
+
+    watch(isMobile, (mobile) => {
+      if (mobile) {
+        map.value?.remove();
+        map.value = null;
+        markersRef.value = [];
+        maxControlInstance = null;
+        isMapExpanded.value = false;
+      } else if (displayedFacilities.value.length) {
+        void initializeMap(displayedFacilities.value);
       }
     });
 
@@ -1322,7 +1345,9 @@ export default defineComponent({
       isLoading,
       isFetching,
       isLocating,
+      isMobile,
       userLocation,
+      navigateToFacilityDetails,
       showFacility,
       hoverFacility,
       clearFacilityHover,
@@ -1753,12 +1778,6 @@ a:hover {
   .section {
     flex-direction: column;
     height: auto;
-  }
-
-  .map-locations {
-    width: 100%;
-    height: 350px;
-    order: -1; /* Move map to top on mobile viewports */
   }
 
   .side-content {

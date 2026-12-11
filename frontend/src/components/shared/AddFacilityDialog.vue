@@ -127,10 +127,15 @@
             no-caps
             color="primary"
             type="submit"
-            label="Verify & Submit Request"
             class="facility-action-btn"
             :loading="isSubmitting"
-          />
+          >
+            <span class="q-pl-sm">Verify & Submit Request</span>
+            <template #loading>
+              <q-spinner-dots class="on-left" />
+              Submitting...
+            </template>
+          </q-btn>
         </q-card-actions>
       </q-form>
 
@@ -230,10 +235,16 @@
             no-caps
             color="primary"
             type="submit"
-            :label="hasPendingVerificationForCurrentEmail ? 'Continue' : 'Next'"
             class="facility-action-btn"
             :loading="isSubmitting"
-          />
+          >
+            <span class="q-pl-sm">{{
+              hasPendingVerificationForCurrentEmail ? "Continue" : "Next"
+            }}</span>
+            <template #loading>
+              <q-spinner-dots class="on-left" />
+            </template>
+          </q-btn>
         </q-card-actions>
       </q-form>
     </q-card>
