@@ -1,6 +1,7 @@
 import { orderBy } from "lodash";
 import Joi from "@hapi/joi";
 import { randomInt } from "crypto";
+import mongoose from "mongoose";
 
 import facilityService from "./facility.service";
 import JoiHelper from "../../helpers/joi.helper";
@@ -187,6 +188,10 @@ class FacilityController {
   static async getFacility(req, res) {
     const { id } = req.params;
 
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return ResponseHelper.sendResponse(res, 400, "Invalid facility ID", null);
+    }
+
     try {
       const facility = await facilityService.getOne(id);
       if (facility) {
@@ -194,7 +199,24 @@ class FacilityController {
       }
       return ResponseHelper.sendResponse(res, 404, "facility not found");
     } catch (error) {
-      console.log("Error", error);
+      console.error("Error fetching facility:", error);
+      return ResponseHelper.sendResponse(res, 500, "Unable to fetch facility details", null);
+    }
+  }
+
+  static async getSimilarFacilities(req, res) {
+    const { id } = req.params;
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return ResponseHelper.sendResponse(res, 400, "Invalid facility ID", null);
+    }
+
+    try {
+      const facilities = await facilityService.getSimilar(id);
+      if (!facilities) return ResponseHelper.sendResponse(res, 404, "Facility not found", null);
+      return ResponseHelper.sendResponse(res, 200, "Similar facilities fetched successfully", facilities);
+    } catch (error) {
+      console.error("Error fetching similar facilities:", error);
+      return ResponseHelper.sendResponse(res, 500, "Unable to fetch similar facilities", null);
     }
   }
 

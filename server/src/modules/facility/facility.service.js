@@ -1,7 +1,8 @@
 import distance from "@turf/distance";
 import { point } from "@turf/helpers";
+import { escapeRegExp } from "lodash";
 import mongoose from "mongoose";
-import { Facility, FacilitySubmission, FacilityEmailVerification } from "../../db";
+import { Facility, FacilitySubmission, FacilityEmailVerification, ServiceModel } from "../../db";
 import { codeDigest } from "../../utils/email.service";
 
 const codeLifetime = 10 * 60 * 1000;
@@ -68,13 +69,51 @@ class FacilityService {
   }
 
   /**
-   * Get a single facility by ID.
+   * Get a single facility and its services by ID.
    * @param {string} facilityId - The ID of the facility.
    * @returns {Promise<Object|null>} Facility object or null if not found.
    */
   async getOne(facilityId) {
-    const data = await Facility.findOne({ _id: facilityId }).exec();
-    return data;
+    const facility = await Facility.findById(facilityId).exec();
+    if (!facility) return null;
+
+    const services = await ServiceModel.find({ facilityId: facility._id }, "name description offers -_id")
+      .sort({ name: 1, _id: 1 })
+      .lean()
+      .exec();
+
+    return { ...facility.toJSON(), services };
+  }
+
+  async getSimilar(facilityId) {
+    const facility = await Facility.findById(facilityId, "geometry properties.type").lean().exec();
+    if (!facility) return null;
+
+    const type = facility.properties?.type?.trim();
+    if (!type) return [];
+
+    const filter = {
+      _id: { $ne: facility._id },
+      "properties.type": new RegExp(`^${escapeRegExp(type)}$`, "i"),
+    };
+    const coordinates = facility.geometry?.coordinates;
+    const hasLocation =
+      coordinates?.length === 2 &&
+      coordinates.every(Number.isFinite) &&
+      Math.abs(coordinates[0]) <= 180 &&
+      Math.abs(coordinates[1]) <= 90;
+
+    const projection =
+      "name properties.name properties.type properties.level properties.isPrivate properties.address properties.city properties.image";
+    const query = Facility.find(filter, projection).limit(3).lean();
+
+    if (hasLocation) {
+      query.where({ geometry: { $near: { $geometry: { type: "Point", coordinates } } } });
+    } else {
+      query.sort({ "properties.name": 1, _id: 1 });
+    }
+
+    return query.exec();
   }
 
   /**

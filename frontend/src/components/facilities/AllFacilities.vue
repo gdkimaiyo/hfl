@@ -591,7 +591,7 @@
                           class="facility-card-primary-btn"
                           @click.stop.prevent="navigateToFacilityDetails(facility)"
                         >
-                          <span>{{ isMobile ? "View facility" : "Services" }}</span>
+                          <span>{{ isMobile ? "View Facility" : "View Services" }}</span>
                           <q-icon name="open_in_new" size="14px" class="q-ml-xs" />
                         </q-btn>
                       </div>
