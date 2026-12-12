@@ -205,40 +205,61 @@
             </h2>
           </div>
 
-          <div class="similar-grid">
-            <article
+          <div v-if="similarPending" role="status" class="text-body2 text-grey-7">
+            Finding similar facilities…
+          </div>
+          <div v-else-if="similarError" role="alert" class="text-body2 text-grey-7">
+            <p class="q-mb-sm">Unable to load similar facilities.</p>
+            <q-btn
+              outline
+              no-caps
+              color="primary"
+              label="Retry"
+              :loading="similarFetching"
+              @click="refetchSimilar()"
+            />
+          </div>
+          <p v-else-if="!similarFacilities?.length" class="text-body2 text-grey-7 q-mb-none">
+            No similar facilities found.
+          </p>
+          <div v-else class="similar-grid">
+            <router-link
               v-for="item in similarFacilities"
-              :key="item.id"
+              :key="item._id"
+              :to="{ name: 'facility-details', params: { id: item._id } }"
               class="similar-card"
-              @click="openSimilarFacility(item.id)"
             >
               <q-img
-                :src="item.image"
-                :alt="item.name"
+                v-if="item.properties.image"
+                :src="getFacilityImage(item.properties.image)"
+                alt=""
                 height="200px"
                 fit="cover"
                 class="similar-card-img"
               />
+              <div v-else class="similar-card-placeholder flex flex-center" aria-hidden="true">
+                <q-icon name="local_hospital" size="36px" color="grey-6" />
+              </div>
               <div class="q-pa-md">
                 <div class="row items-center q-gutter-xs q-mb-xs">
-                  <q-badge outline color="primary">{{ item.type }}</q-badge>
-                  <q-badge color="primary">
-                    {{ item.isPrivate ? "Private" : "Public" }}
+                  <q-badge outline color="primary">{{ item.properties.type }}</q-badge>
+                  <q-badge v-if="item.properties.isPrivate != null" color="primary">
+                    {{ item.properties.isPrivate ? "Private" : "Public" }}
                   </q-badge>
-                  <q-badge v-if="item.level" outline color="primary">
-                    Level {{ item.level }}
+                  <q-badge v-if="item.properties.level" outline color="primary">
+                    Level {{ item.properties.level }}
                   </q-badge>
                 </div>
 
                 <h3 class="text-subtitle1 text-weight-bold q-mt-xs q-mb-xs text-grey-9">
-                  {{ item.name }}
+                  {{ item.properties.name || item.name }}
                 </h3>
                 <p class="text-caption text-grey-7 q-mb-sm">
-                  {{ item.address }}
+                  {{ [item.properties.address, item.properties.city].filter(Boolean).join(", ") }}
                 </p>
                 <div class="text-caption text-weight-medium text-primary">View details →</div>
               </div>
-            </article>
+            </router-link>
           </div>
         </section>
       </template>
@@ -253,53 +274,10 @@ import { useQuasar } from "quasar";
 import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import FacilityLocationMap from "../components/facilities/FacilityLocationMap.vue";
-import { getFacilityDetails } from "../services/facility.service";
+import { getFacilityDetails, getSimilarFacilities } from "../services/facility.service";
 import type { FacilityMapMeta } from "../types/facility.types";
 import type { Coordinates } from "../types/user.types";
 import { getFacilityImage } from "../utils/helpers";
-
-interface SimilarFacilityDummy {
-  id: string;
-  name: string;
-  type: string;
-  level?: number;
-  isPrivate: boolean;
-  address: string;
-  image: string;
-}
-
-const DUMMY_SIMILAR_FACILITIES: SimilarFacilityDummy[] = [
-  {
-    id: "sim-1",
-    name: "Westlands Care & Diagnostics Centre",
-    type: "Diagnostic Centre",
-    level: 4,
-    isPrivate: true,
-    address: "Waiyaki Way, Westlands, Nairobi",
-    image:
-      "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "sim-2",
-    name: "Parklands Community Health Clinic",
-    type: "Health Centre",
-    level: 3,
-    isPrivate: false,
-    address: "3rd Parklands Ave, Nairobi",
-    image:
-      "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=800&q=80",
-  },
-  {
-    id: "sim-3",
-    name: "Kilimani Specialist & Maternity Hospital",
-    type: "Hospital",
-    level: 5,
-    isPrivate: true,
-    address: "Argwings Kodhek Rd, Kilimani, Nairobi",
-    image:
-      "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=800&q=80",
-  },
-];
 
 export default defineComponent({
   name: "FacilityDetailsPage",
@@ -380,7 +358,18 @@ export default defineComponent({
       };
     });
 
-    const similarFacilities = computed(() => DUMMY_SIMILAR_FACILITIES.slice(0, 3));
+    const similarQueryKey = computed(() => ["similar-facilities", props.id] as const);
+    const {
+      data: similarFacilities,
+      isPending: similarPending,
+      isError: similarError,
+      isFetching: similarFetching,
+      refetch: refetchSimilar,
+    } = useQuery({
+      queryKey: similarQueryKey,
+      queryFn: ({ queryKey: [, id], signal }) => getSimilarFacilities(id, signal),
+      enabled: computed(() => !!facility.value),
+    });
 
     const handleGoBack = () => {
       if (window.history.length > 1 && window.history.state?.back) {
@@ -392,10 +381,6 @@ export default defineComponent({
 
     const triggerDirections = () => {
       mapComponentRef.value?.requestDrivingDirections();
-    };
-
-    const openSimilarFacility = (similarId: string) => {
-      void router.push({ name: "facility-details", params: { id: similarId } });
     };
 
     const showNotif = (message: string) => {
@@ -445,6 +430,10 @@ export default defineComponent({
       coordinates,
       facilityMapMeta,
       similarFacilities,
+      similarPending,
+      similarError,
+      similarFetching,
+      refetchSimilar,
       userLocation,
       mapComponentRef,
       mapReady,
@@ -454,7 +443,6 @@ export default defineComponent({
       getFacilityImage,
       handleGoBack,
       triggerDirections,
-      openSimilarFacility,
       missing: "Not yet provided",
     };
   },
@@ -641,6 +629,8 @@ export default defineComponent({
 }
 
 .similar-card {
+  display: block;
+  text-decoration: none;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   overflow: hidden;
@@ -656,6 +646,11 @@ export default defineComponent({
     box-shadow: 0 8px 20px rgba(13, 20, 65, 0.08);
     border-color: var(--q-primary, #0d1441);
   }
+}
+
+.similar-card-placeholder {
+  height: 200px;
+  background: #f1f5f9;
 }
 
 @media (max-width: 900px) {

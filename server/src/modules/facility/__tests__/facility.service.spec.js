@@ -158,4 +158,41 @@ describe("Facility Service", () => {
       await request(app).get(`/api/v1/facilities/${submission._id}`).expect(404);
     });
   });
+
+  describe("Similar facilities", () => {
+    it("returns up to three other facilities of the same type, nearest first", async () => {
+      await facilityModel.createIndexes();
+      const source = await facilityModel.create(facilityComplete);
+      const response = await request(app).get(`/api/v1/facilities/${source.id}/similar`).expect(200);
+      expect(response.body.data).toEqual([]);
+
+      const candidates = [
+        { name: "Farthest", type: "Hospital", longitudeOffset: 0.04 },
+        { name: "Closest", type: "hospital", longitudeOffset: 0.01 },
+        { name: "Third", type: "Hospital", longitudeOffset: 0.03 },
+        { name: "Different type", type: "Dispensary", longitudeOffset: 0.005 },
+        { name: "Second", type: "Hospital", longitudeOffset: 0.02 },
+      ];
+      const facilities = await facilityModel.create(
+        candidates.map(({ name, type, longitudeOffset }) => ({
+          ...facilityComplete,
+          name,
+          properties: { ...facilityComplete.properties, name, type },
+          geometry: { coordinates: [36.8219 + longitudeOffset, -1.2921] },
+        })),
+      );
+
+      const matches = await request(app).get(`/api/v1/facilities/${source.id}/similar`).expect(200);
+      expect(matches.body.data.map((facility) => facility._id)).toEqual([
+        facilities[1].id,
+        facilities[4].id,
+        facilities[2].id,
+      ]);
+    });
+
+    it("rejects malformed and unknown source facility IDs", async () => {
+      await request(app).get("/api/v1/facilities/malformed/similar").expect(400);
+      await request(app).get(`/api/v1/facilities/${new mongoose.Types.ObjectId()}/similar`).expect(404);
+    });
+  });
 });

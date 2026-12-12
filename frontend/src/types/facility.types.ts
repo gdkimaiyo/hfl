@@ -30,6 +30,13 @@ export type Property = {
   image?: string;
 };
 
+export type SimilarFacility = Pick<FacilityFeature, "_id" | "name"> & {
+  properties: Pick<
+    Property,
+    "name" | "type" | "level" | "isPrivate" | "address" | "city" | "image"
+  >;
+};
+
 export interface FacilityGeoJSON {
   type: "FeatureCollection";
   features: FacilityFeature[];

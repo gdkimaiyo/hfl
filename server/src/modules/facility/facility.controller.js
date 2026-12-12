@@ -204,6 +204,22 @@ class FacilityController {
     }
   }
 
+  static async getSimilarFacilities(req, res) {
+    const { id } = req.params;
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return ResponseHelper.sendResponse(res, 400, "Invalid facility ID", null);
+    }
+
+    try {
+      const facilities = await facilityService.getSimilar(id);
+      if (!facilities) return ResponseHelper.sendResponse(res, 404, "Facility not found", null);
+      return ResponseHelper.sendResponse(res, 200, "Similar facilities fetched successfully", facilities);
+    } catch (error) {
+      console.error("Error fetching similar facilities:", error);
+      return ResponseHelper.sendResponse(res, 500, "Unable to fetch similar facilities", null);
+    }
+  }
+
   /**
    * Gets suggested facilities by user location: [longitude, latitude].
    * @param {Object} req - The HTTP request object.
