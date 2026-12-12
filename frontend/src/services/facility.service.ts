@@ -1,6 +1,6 @@
 import axios from "axios";
 import { BACKEND_API } from "../secrets.config";
-import type { FacilityDetails, FacilitySubmission } from "../types/facility.types";
+import type { FacilityDetails, FacilitySubmission, SimilarFacility } from "../types/facility.types";
 import type { Coordinates } from "../types/user.types";
 
 const submissionsUrl = `${BACKEND_API}/api/v1/facilities/submissions`;
@@ -11,6 +11,17 @@ export const getFacilityDetails = async (
 ): Promise<FacilityDetails> => {
   const response = await axios.get<{ data: FacilityDetails }>(
     `${BACKEND_API}/api/v1/facilities/${encodeURIComponent(id)}`,
+    { signal, timeout: 15000 },
+  );
+  return response.data.data;
+};
+
+export const getSimilarFacilities = async (
+  id: string,
+  signal: AbortSignal,
+): Promise<SimilarFacility[]> => {
+  const response = await axios.get<{ data: SimilarFacility[] }>(
+    `${BACKEND_API}/api/v1/facilities/${encodeURIComponent(id)}/similar`,
     { signal, timeout: 15000 },
   );
   return response.data.data;

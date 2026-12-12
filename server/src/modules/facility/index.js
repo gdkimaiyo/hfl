@@ -40,6 +40,8 @@ facilityRouter.get("/facilities/suggested", FacilityController.getSuggestedFacil
  */
 facilityRouter.get("/facilities/near-me", FacilityController.getFacilitiesNearMe);
 
+facilityRouter.get("/facilities/:id/similar", FacilityController.getSimilarFacilities);
+
 /**
  * Retrieves a facility by their ID.
  * @route GET /api/v1/facilities/:id
