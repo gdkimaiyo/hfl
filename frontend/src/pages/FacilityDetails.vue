@@ -14,17 +14,12 @@
       @route-status="directionsMessage = $event"
     />
 
-    <!-- Centered 1200px container for everything below the map -->
     <div class="details-container">
       <div class="action-bar row items-center justify-between q-gutter-sm q-mt-md q-mb-lg">
-        <q-btn
-          flat
-          no-caps
-          color="primary"
-          icon="arrow_back"
-          label="Go back"
-          @click="handleGoBack"
-        />
+        <a type="button" class="go-back-btn" @click="handleGoBack">
+          <q-icon name="arrow_back" size="18px" class="q-pr-xs" color="primary" />
+          Go Back
+        </a>
 
         <q-btn
           v-if="!userLocation && coordinates"
@@ -71,10 +66,9 @@
         />
       </section>
 
-      <!-- Facility header & details -->
       <template v-else-if="facility">
-        <header class="facility-header q-mb-lg">
-          <div>
+        <div class="details-section q-mb-lg">
+          <div class="facility-services" aria-labelledby="facility-services-title">
             <h1 class="facility-name q-mt-none q-mb-sm">
               {{ facility.properties.name || facility.name }}
             </h1>
@@ -89,99 +83,121 @@
                 Level {{ facility.properties.level }}
               </q-badge>
             </div>
-          </div>
 
-          <q-img
-            v-if="facility.properties.image"
-            class="facility-photo rounded-borders shadow-1"
-            :src="getFacilityImage(facility.properties.image)"
-            :alt="facility.properties.name || facility.name"
-            height="180px"
-            fit="cover"
-          />
-        </header>
-
-        <div class="detail-grid">
-          <section class="detail-section" aria-labelledby="facility-contact-title">
-            <h2 id="facility-contact-title" class="section-heading q-mt-none q-mb-md">
-              Address and contact
-            </h2>
-            <dl class="detail-facts q-mb-none">
-              <div>
-                <dt>Physical address</dt>
-                <dd>{{ physicalAddress || missing }}</dd>
-              </div>
-              <div v-if="facility.properties.mailingAddress || facility.properties.postalCode">
-                <dt>Mailing address</dt>
-                <dd>{{ mailingAddress }}</dd>
-              </div>
-              <div>
-                <dt>Phone</dt>
-                <dd v-if="facility.properties.phone">
-                  <a :href="`tel:${facility.properties.phone}`">{{ facility.properties.phone }}</a>
-                </dd>
-                <dd v-else>{{ missing }}</dd>
-              </div>
-              <div>
-                <dt>Email</dt>
-                <dd v-if="facility.properties.email">
-                  <a :href="`mailto:${facility.properties.email}`">{{
-                    facility.properties.email
-                  }}</a>
-                </dd>
-                <dd v-else>{{ missing }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="detail-section" aria-labelledby="facility-capacity-title">
-            <h2 id="facility-capacity-title" class="section-heading q-mt-none q-mb-md">Capacity</h2>
-            <dl class="detail-facts q-mb-none">
-              <div>
-                <dt>Inpatient capacity</dt>
-                <dd>{{ facility.properties.capacity?.inpatient ?? missing }}</dd>
-              </div>
-              <div>
-                <dt>Outpatient capacity per day</dt>
-                <dd>{{ facility.properties.capacity?.outpatient ?? missing }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="detail-section" aria-labelledby="facility-services-title">
-            <h2 id="facility-services-title" class="section-heading q-mt-none q-mb-md">Services</h2>
-            <ul v-if="facility.services?.length" class="service-list q-mb-none">
-              <li v-for="(service, index) in facility.services" :key="index">
+            <h2 id="facility-services-title" class="section-heading q-mt-lg q-mb-md">Services</h2>
+            <ul v-if="facility.services?.length" class="service-list q-mb-lg">
+              <li v-for="(service, index) in facility.services" :key="index" class="service-item">
                 <h3 class="text-subtitle1 text-weight-bold q-my-none text-grey-9">
                   {{ service.name }}
                 </h3>
-                <p v-if="service.description" class="q-mb-xs text-body2 text-grey-8">
+                <p v-if="service.description" class="q-mt-xs q-mb-xs text-body2 text-grey-8">
                   {{ service.description }}
                 </p>
-                <ul v-if="service.offers?.length" class="q-pl-lg q-mb-none text-body2">
+                <ul v-if="service.offers?.length" class="q-pl-lg q-mb-none text-body2 text-grey-8">
                   <li v-for="(offer, offerIndex) in service.offers" :key="offerIndex">
                     {{ offer }}
                   </li>
                 </ul>
               </li>
             </ul>
-            <p v-else class="text-body2 q-mb-none">{{ missing }}</p>
-          </section>
+            <p v-else class="text-body2 text-grey-7 q-mb-lg">{{ missing }}</p>
 
-          <section class="detail-section" aria-labelledby="facility-insurance-title">
-            <h2 id="facility-insurance-title" class="section-heading q-mt-none q-mb-md">
-              Accepted insurance
-            </h2>
-            <ul v-if="facility.properties.insurances?.length" class="q-mb-none q-pl-lg text-body2">
-              <li v-for="(insurance, index) in facility.properties.insurances" :key="index">
-                {{ insurance }}
-              </li>
-            </ul>
-            <p v-else class="text-body2 q-mb-none">{{ missing }}</p>
-          </section>
+            <template v-if="facility.properties.image">
+              <q-separator class="q-mb-lg" />
+              <q-img
+                class="facility-photo rounded-borders shadow-1"
+                :src="getFacilityImage(facility.properties.image)"
+                :alt="facility.properties.name || facility.name"
+                fit="cover"
+              />
+            </template>
+          </div>
+
+          <aside class="facility-more-info" aria-label="Additional facility information">
+            <div class="more-info-item" aria-labelledby="facility-contact-title">
+              <h2 id="facility-contact-title" class="section-heading q-mt-none q-mb-md">
+                Address and contact
+              </h2>
+              <dl class="detail-facts q-mb-none">
+                <div class="contact-row">
+                  <q-icon name="place" size="18px" color="primary" class="contact-icon" />
+                  <dd>{{ physicalAddress || missing }}</dd>
+                </div>
+
+                <div
+                  v-if="facility.properties.mailingAddress || facility.properties.postalCode"
+                  class="contact-row"
+                >
+                  <q-icon
+                    name="markunread_mailbox"
+                    size="18px"
+                    color="primary"
+                    class="contact-icon"
+                  />
+                  <dd>{{ mailingAddress }}</dd>
+                </div>
+
+                <div class="contact-row">
+                  <q-icon name="phone" size="18px" color="primary" class="contact-icon" />
+                  <dd v-if="facility.properties.phone">
+                    <a :href="`tel:${facility.properties.phone}`">{{
+                      facility.properties.phone
+                    }}</a>
+                  </dd>
+                  <dd v-else>{{ missing }}</dd>
+                </div>
+
+                <div class="contact-row">
+                  <q-icon name="email" size="18px" color="primary" class="contact-icon" />
+                  <dd v-if="facility.properties.email">
+                    <a :href="`mailto:${facility.properties.email}`">{{
+                      facility.properties.email
+                    }}</a>
+                  </dd>
+                  <dd v-else>{{ missing }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="more-info-item" aria-labelledby="facility-capacity-title">
+              <h2 id="facility-capacity-title" class="section-heading q-mt-none q-mb-md">
+                Capacity
+              </h2>
+              <dl class="capacity-list q-mb-none">
+                <div class="capacity-row">
+                  <dt>Inpatient beds</dt>
+                  <dd class="capacity-value">
+                    {{ facility.properties.capacity?.inpatient ?? missing }}
+                  </dd>
+                </div>
+                <div class="capacity-row">
+                  <dt>Outpatient / day</dt>
+                  <dd class="capacity-value">
+                    {{ facility.properties.capacity?.outpatient ?? missing }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="more-info-item" aria-labelledby="facility-insurance-title">
+              <h2 id="facility-insurance-title" class="section-heading q-mt-none q-mb-md">
+                Accepted insurance
+              </h2>
+              <ul v-if="facility.properties.insurances?.length" class="insurance-list q-mb-none">
+                <li
+                  v-for="(insurance, index) in facility.properties.insurances"
+                  :key="index"
+                  class="insurance-chip"
+                >
+                  {{ insurance }}
+                </li>
+              </ul>
+              <p v-else class="text-body2 text-grey-7 q-mb-none">{{ missing }}</p>
+            </div>
+          </aside>
         </div>
 
-        <!-- Similar facilities 3 only -->
+        <!-- Similar facilities (up to 3) -->
         <section class="similar-section q-mt-xl" aria-labelledby="similar-facilities-title">
           <div class="row items-center justify-between q-mb-md">
             <h2 id="similar-facilities-title" class="section-heading q-my-none">
@@ -450,26 +466,57 @@ export default defineComponent({
   width: 100%;
   padding-top: 0;
   padding-bottom: 56px;
+  background-color: #f8fafc;
 }
 
 .details-container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1172px;
   margin: 0 auto;
   padding: 0 16px;
 }
 
-.facility-header {
+.go-back-btn {
+  color: #0d1441;
+  cursor: pointer;
+  text-decoration: none;
+  // font-size: 16px;
+  font-weight: 600;
+}
+
+.details-section {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 20px;
-  justify-content: space-between;
-  align-items: center;
+}
+
+.facility-services {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.facility-more-info {
+  width: 340px;
+  flex: 0 0 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.facility-services,
+.more-info-item,
+.detail-section {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
 }
 
 .facility-name {
-  color: var(--q-primary);
-  font-size: clamp(1.8rem, 5vw, 2.75rem);
+  color: var(--q-primary, #0d1441);
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: normal;
@@ -477,54 +524,114 @@ export default defineComponent({
 }
 
 .section-heading {
-  color: var(--q-primary);
-  font-size: 1.2rem;
+  color: var(--q-primary, #0d1441);
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
+/* Full-width image inside services column */
 .facility-photo {
-  width: min(100%, 320px);
-}
-
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.detail-section {
-  padding: 20px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  overflow-wrap: anywhere;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: clamp(220px, 32vw, 420px);
 }
 
 .detail-facts {
   display: grid;
   gap: 12px;
 
-  dt {
-    font-weight: 600;
-    color: #334155;
-  }
-
   dd {
     margin: 0;
-    color: #0f172a;
+    color: #1e293b;
+    font-size: 0.9rem;
+    line-height: 1.45;
   }
 
   a {
-    color: var(--q-primary);
-    font-weight: 500;
+    color: var(--q-primary, #0d1441);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
+}
+
+.contact-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.contact-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.capacity-list {
+  display: grid;
+  gap: 10px;
+}
+
+.capacity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  border: 1px solid #f1f5f9;
+
+  dt {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  dd.capacity-value {
+    margin: 0;
+    font-size: 0.925rem;
+    font-weight: 700;
+    color: var(--q-primary, #0d1441);
+  }
+}
+
+.insurance-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+
+.insurance-chip {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1e293b;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
 }
 
 .service-list {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   list-style: none;
   padding: 0;
+}
+
+.service-item {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
 }
 
 .similar-grid {
@@ -547,7 +654,7 @@ export default defineComponent({
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(13, 20, 65, 0.08);
-    border-color: var(--q-primary);
+    border-color: var(--q-primary, #0d1441);
   }
 }
 
@@ -558,7 +665,17 @@ export default defineComponent({
 }
 
 @media (max-width: 768px) {
-  .detail-grid,
+  .details-section {
+    flex-direction: column;
+  }
+
+  .facility-services,
+  .facility-more-info {
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+  }
+
   .similar-grid {
     grid-template-columns: minmax(0, 1fr);
   }
