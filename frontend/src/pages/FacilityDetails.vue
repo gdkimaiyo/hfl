@@ -1,8 +1,11 @@
 <template>
   <q-page class="facility-details-page">
-    <!-- Full-width top map directly below navbar -->
+    <!-- Map Section -->
+    <div v-if="isInitialLoading" class="full-bleed-map-skeleton" role="status">
+      <q-skeleton type="rect" animation="wave" class="hero-map-skeleton" />
+    </div>
     <FacilityLocationMap
-      v-if="facility"
+      v-else-if="facility"
       ref="mapComponentRef"
       :key="facility._id + ':' + (coordinates?.join(',') ?? '')"
       :coordinates="coordinates"
@@ -28,7 +31,7 @@
           rounded
           color="primary"
           icon="directions_car"
-          :disable="!mapReady"
+          :disable="!mapReady || isInitialLoading"
           :loading="loadingRoute"
           @click="triggerDirections"
         >
@@ -40,12 +43,122 @@
         </q-btn>
       </div>
 
-      <!-- States -->
-      <div v-if="isPending" role="status" class="q-py-md">
-        <span>Loading facility details…</span>
-        <q-skeleton type="text" width="65%" height="48px" />
-        <q-skeleton type="rect" height="240px" class="q-mt-md rounded-borders" />
-      </div>
+      <!-- Skeleton Loading State -->
+      <template v-if="isInitialLoading">
+        <div class="details-section q-mb-lg" role="status" aria-label="Loading facility details">
+          <!-- Left: Services & Photo Skeleton -->
+          <div class="facility-services">
+            <q-skeleton type="text" width="70%" height="40px" animation="wave" class="q-mb-sm" />
+            <div class="row items-center q-gutter-sm q-mb-md">
+              <q-skeleton type="QBadge" width="90px" height="22px" animation="wave" />
+              <q-skeleton type="QBadge" width="68px" height="22px" animation="wave" />
+              <q-skeleton type="QBadge" width="76px" height="22px" animation="wave" />
+            </div>
+
+            <q-skeleton
+              type="text"
+              width="140px"
+              height="28px"
+              animation="wave"
+              class="q-mt-lg q-mb-md"
+            />
+
+            <div class="service-list q-mb-lg">
+              <div v-for="n in 3" :key="'svc-skel-' + n" class="service-item">
+                <q-skeleton
+                  type="text"
+                  width="45%"
+                  height="22px"
+                  animation="wave"
+                  class="q-mb-xs"
+                />
+                <q-skeleton
+                  type="text"
+                  width="90%"
+                  height="16px"
+                  animation="wave"
+                  class="q-mb-xs"
+                />
+                <q-skeleton type="text" width="72%" height="16px" animation="wave" />
+              </div>
+            </div>
+
+            <q-separator class="q-mb-lg" />
+            <q-skeleton type="rect" animation="wave" class="facility-photo rounded-borders" />
+          </div>
+
+          <!-- Right: Contact, Capacity & Insurance Skeleton -->
+          <aside class="facility-more-info" aria-label="Loading additional facility information">
+            <div class="more-info-item">
+              <q-skeleton type="text" width="65%" height="26px" animation="wave" class="q-mb-md" />
+              <div class="detail-facts">
+                <div v-for="c in 3" :key="'contact-skel-' + c" class="contact-row items-center">
+                  <q-skeleton type="circle" size="18px" animation="wave" class="contact-icon" />
+                  <q-skeleton type="text" width="80%" height="16px" animation="wave" class="col" />
+                </div>
+              </div>
+            </div>
+
+            <div class="more-info-item">
+              <q-skeleton type="text" width="45%" height="26px" animation="wave" class="q-mb-md" />
+              <div class="capacity-list">
+                <div v-for="cap in 2" :key="'cap-skel-' + cap" class="capacity-row">
+                  <q-skeleton type="text" width="45%" height="16px" animation="wave" />
+                  <q-skeleton type="text" width="22%" height="18px" animation="wave" />
+                </div>
+              </div>
+            </div>
+
+            <div class="more-info-item">
+              <q-skeleton type="text" width="60%" height="26px" animation="wave" class="q-mb-md" />
+              <div class="insurance-list">
+                <q-skeleton
+                  v-for="ins in 4"
+                  :key="'ins-skel-' + ins"
+                  type="QBadge"
+                  width="78px"
+                  height="28px"
+                  animation="wave"
+                />
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Similar Facilities Skeleton -->
+        <section class="similar-section q-mt-xl" aria-label="Loading similar facilities">
+          <div class="row items-center justify-between q-mb-md">
+            <q-skeleton type="text" width="200px" height="28px" animation="wave" />
+          </div>
+
+          <div class="similar-grid">
+            <div v-for="card in 3" :key="'sim-skel-' + card" class="similar-card">
+              <q-skeleton type="rect" height="200px" animation="wave" />
+              <div class="q-pa-md">
+                <div class="row items-center q-gutter-xs q-mb-sm">
+                  <q-skeleton type="QBadge" width="84px" height="20px" animation="wave" />
+                  <q-skeleton type="QBadge" width="60px" height="20px" animation="wave" />
+                </div>
+                <q-skeleton
+                  type="text"
+                  width="85%"
+                  height="22px"
+                  animation="wave"
+                  class="q-mb-xs"
+                />
+                <q-skeleton
+                  type="text"
+                  width="65%"
+                  height="16px"
+                  animation="wave"
+                  class="q-mb-sm"
+                />
+                <q-skeleton type="text" width="32%" height="16px" animation="wave" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </template>
 
       <section v-else-if="isUnavailable" class="detail-section" role="status">
         <h1 class="text-h5 q-mt-none q-mb-sm">Facility not found</h1>
@@ -116,7 +229,7 @@
           <aside class="facility-more-info" aria-label="Additional facility information">
             <div class="more-info-item" aria-labelledby="facility-contact-title">
               <h2 id="facility-contact-title" class="section-heading q-mt-none q-mb-md">
-                Address and contact
+                Address and Contact
               </h2>
               <dl class="detail-facts q-mb-none">
                 <div class="contact-row">
@@ -165,13 +278,13 @@
               </h2>
               <dl class="capacity-list q-mb-none">
                 <div class="capacity-row">
-                  <dt>Inpatient beds</dt>
+                  <dt>Inpatient Beds</dt>
                   <dd class="capacity-value">
                     {{ facility.properties.capacity?.inpatient ?? missing }}
                   </dd>
                 </div>
                 <div class="capacity-row">
-                  <dt>Outpatient / day</dt>
+                  <dt>Outpatient / Day</dt>
                   <dd class="capacity-value">
                     {{ facility.properties.capacity?.outpatient ?? missing }}
                   </dd>
@@ -181,7 +294,7 @@
 
             <div class="more-info-item" aria-labelledby="facility-insurance-title">
               <h2 id="facility-insurance-title" class="section-heading q-mt-none q-mb-md">
-                Accepted insurance
+                Accepted Insurance
               </h2>
               <ul v-if="facility.properties.insurances?.length" class="insurance-list q-mb-none">
                 <li
@@ -205,8 +318,25 @@
             </h2>
           </div>
 
-          <div v-if="similarPending" role="status" class="text-body2 text-grey-7">
-            Finding similar facilities…
+          <div
+            v-if="similarPending"
+            class="similar-grid"
+            role="status"
+            aria-label="Finding similar facilities"
+          >
+            <div v-for="card in 3" :key="'sim-pending-' + card" class="similar-card">
+              <q-skeleton type="rect" height="200px" animation="wave" />
+              <div class="q-pa-md">
+                <q-skeleton
+                  type="text"
+                  width="80%"
+                  height="20px"
+                  animation="wave"
+                  class="q-mb-xs"
+                />
+                <q-skeleton type="text" width="60%" height="16px" animation="wave" />
+              </div>
+            </div>
           </div>
           <div v-else-if="similarError" role="alert" class="text-body2 text-grey-7">
             <p class="q-mb-sm">Unable to load similar facilities.</p>
@@ -313,6 +443,8 @@ export default defineComponent({
       retry: (failureCount, requestError) =>
         failureCount < 1 && !isUnavailableResponse(requestError),
     });
+
+    const isInitialLoading = computed(() => isPending.value);
 
     function isUnavailableResponse(requestError: unknown) {
       return (
@@ -423,6 +555,7 @@ export default defineComponent({
       isError,
       isPending,
       isFetching,
+      isInitialLoading,
       isUnavailable,
       refetch,
       physicalAddress,
@@ -455,6 +588,16 @@ export default defineComponent({
   padding-top: 0;
   padding-bottom: 56px;
   background-color: #f8fafc;
+}
+
+.full-bleed-map-skeleton {
+  width: 100%;
+  background-color: #f1f5f9;
+}
+
+.hero-map-skeleton {
+  width: 100%;
+  height: clamp(320px, 44vh, 480px);
 }
 
 .details-container {
