@@ -4,6 +4,7 @@
     <StatsSection />
 
     <FacilitiesNearMe />
+    <HowItWorksSection />
     <AddFacilitySection />
   </q-page>
 </template>
@@ -12,10 +13,11 @@
 import { defineComponent } from "vue";
 
 // Components
-import AddFacilitySection from "../components/shared/AddFacilitySection.vue";
 import HeroSection from "../components/home/HeroSection.vue";
 import StatsSection from "../components/home/StatsSection.vue";
 import FacilitiesNearMe from "../components/home/FacilitiesNearMe.vue";
+import AddFacilitySection from "../components/shared/AddFacilitySection.vue";
+import HowItWorksSection from "../components/home/HowItWorksSection.vue";
 
 export default defineComponent({
   name: "IndexPage",
@@ -24,6 +26,7 @@ export default defineComponent({
     HeroSection,
     StatsSection,
     FacilitiesNearMe,
+    HowItWorksSection,
     AddFacilitySection,
   },
 });

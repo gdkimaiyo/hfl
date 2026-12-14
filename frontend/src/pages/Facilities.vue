@@ -1,5 +1,5 @@
 <template>
-  <q-page class="column q-pb-xl">
+  <q-page class="column">
     <FacilitiesHeroSection />
     <StatsSection />
 
