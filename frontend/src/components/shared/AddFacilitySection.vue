@@ -86,21 +86,22 @@ export default defineComponent({
 $primary-navy: var(--q-primary, #0d1441);
 
 .add-facility-section {
-  width: 100%;
-  max-width: 1200px;
-  margin: 64px auto 128px;
-  padding: 0 24px;
-  box-sizing: border-box;
-}
-
-.add-facility-panel {
-  border-radius: 24px;
-  padding: clamp(32px, 5vw, 56px);
   background:
     radial-gradient(640px 280px at 92% 0%, rgba(13, 20, 65, 0.06), transparent 65%),
     linear-gradient(165deg, #ffffff 0%, #f8fafc 100%);
   border: 1px solid #e2e8f0;
   box-shadow: 0 12px 30px rgba(13, 20, 65, 0.05);
+}
+
+.add-facility-panel {
+  border-radius: 24px;
+  padding: clamp(32px, 5vw, 56px);
+
+  width: 100%;
+  max-width: 1200px;
+  margin: 96px auto 128px;
+  padding: 0 24px;
+  box-sizing: border-box;
 }
 
 .facility-eyebrow {
@@ -203,8 +204,12 @@ $primary-navy: var(--q-primary, #0d1441);
 
 @media (max-width: 768px) {
   .add-facility-section {
-    margin: 40px auto 80px;
-    padding: 0 16px;
+    margin: 0 auto 0;
+    padding: 0 0;
+  }
+
+  .add-facility-panel {
+    margin: 64px auto 128px;
   }
 
   .facility-steps {
