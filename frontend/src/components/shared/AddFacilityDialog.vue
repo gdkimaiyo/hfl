@@ -50,7 +50,7 @@
       <q-form
         v-else-if="isVerifyingStep && verificationId"
         @submit="verifyAndSubmit"
-        class="col flex column no-wrap"
+        class="facility-form flex column no-wrap"
       >
         <q-card-section class="facility-dialog-body col">
           <h4 class="text-subtitle1 text-weight-bold text-grey-9 q-my-none">
@@ -140,7 +140,7 @@
       </q-form>
 
       <!-- Step 1: Facility Details Form -->
-      <q-form v-else @submit="handleStepOneSubmit" class="col flex column no-wrap">
+      <q-form v-else @submit="handleStepOneSubmit" class="facility-form flex column no-wrap">
         <q-card-section class="facility-dialog-body col">
           <div v-for="field in fields" :key="field.key">
             <q-select
@@ -661,9 +661,16 @@ $primary-navy: var(--q-primary, #0d1441);
 .facility-dialog {
   width: 700px;
   max-width: 90vw;
+  max-height: calc(100dvh - 48px);
   border-radius: 16px;
   overflow: hidden;
   background-color: #ffffff;
+}
+
+.facility-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
 }
 
 .facility-dialog-header {
@@ -694,9 +701,13 @@ $primary-navy: var(--q-primary, #0d1441);
 }
 
 .facility-dialog-body {
+  // max-height: 70vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 65dvh;
   padding: 20px 20px 12px;
-  max-height: 70vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .facility-dialog-actions {
@@ -704,6 +715,11 @@ $primary-navy: var(--q-primary, #0d1441);
   background-color: #f8fafc;
   border-top: 1px solid #e2e8f0;
   gap: 10px;
+}
+
+.facility-dialog-header,
+.facility-dialog-actions {
+  flex: 0 0 auto;
 }
 
 .facility-action-btn {
@@ -798,17 +814,35 @@ $primary-navy: var(--q-primary, #0d1441);
 
 @media (max-width: 599px) {
   .facility-dialog {
-    width: 100vw;
-    max-width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .facility-form {
+    height: 100%;
+    min-height: 0;
+    display: grid !important;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .facility-dialog-body {
     max-height: none;
-    flex: 1 1 auto;
+    // flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .facility-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
   }
 
   .otp-grid {
