@@ -38,7 +38,7 @@
           @click="goTo('/about-us')"
         >
           <q-icon name="fas fa-square-info" size="18px" />
-          About
+          About HFL
         </a>
 
         <a
@@ -48,7 +48,7 @@
           @click="goTo('/help')"
         >
           <q-icon name="fas fa-square-question" size="18px" />
-          Help
+          Help & Support
         </a>
 
         <q-btn
@@ -112,7 +112,7 @@
                   @click="goTo('/about-us')"
                 >
                   <q-icon name="fas fa-circle-info" color="white" class="q-pr-sm" />
-                  About
+                  About HFL
                 </q-item-section>
               </q-item>
 
@@ -128,7 +128,7 @@
                   @click="goTo('/help')"
                 >
                   <q-icon name="fas fa-question" class="q-pr-sm" />
-                  Help
+                  Help & Support
                 </q-item-section>
               </q-item>
 

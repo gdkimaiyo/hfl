@@ -1,7 +1,6 @@
 <template>
   <section id="faq" class="faq-section q-py-xl q-px-md bg-grey-1">
     <div class="container">
-      <!-- Top Page / Section Header -->
       <div class="faq-hero q-pb-xl q-mb-xl">
         <div class="text-overline text-primary text-weight-bold">Help &amp; Support</div>
         <h2 class="text-h3 text-bold text-grey-9 q-mt-xs q-mb-md">Frequently Asked Questions</h2>
@@ -18,9 +17,7 @@
         </p>
       </div>
 
-      <!-- Two-Column Layout: Sticky Jump Nav + Categorized Accordion Groups -->
       <div class="row q-col-gutter-xl items-start">
-        <!-- Left Sidebar: Sticky Table of Contents -->
         <aside class="col-12 col-md-4 sticky-sidebar">
           <div class="jump-nav-card q-pa-lg">
             <div class="text-subtitle2 text-bold text-grey-9 q-mb-md">Jump to a Section</div>
@@ -47,7 +44,6 @@
 
             <q-separator class="q-my-md" />
 
-            <!-- Quick Search Filter inside Sidebar -->
             <q-input
               v-model="faqSearch"
               dense
@@ -64,7 +60,6 @@
           </div>
         </aside>
 
-        <!-- Right Column: Categorized FAQ Groups -->
         <div class="col-12 col-md-8">
           <div
             v-if="filteredCategories.length === 0"
@@ -92,7 +87,6 @@
             class="faq-category-block"
             :class="{ 'q-mb-xl': idx !== filteredCategories.length - 1 }"
           >
-            <!-- Category Heading -->
             <div class="row items-center q-mb-md">
               <q-avatar
                 size="34px"
@@ -106,7 +100,6 @@
               </h3>
             </div>
 
-            <!-- Expansion Items (Clean Snorkel-style dividers) -->
             <div class="faq-group-card bg-white">
               <div v-for="(item, qIdx) in category.items" :key="item.question">
                 <q-expansion-item
@@ -137,7 +130,6 @@
         </div>
       </div>
 
-      <!-- Bottom Action Cards (Inspired by Snorkel's "Get started" footer cards) -->
       <div class="q-mt-xl q-pt-lg">
         <div class="text-h6 text-bold text-grey-9 q-mb-md">
           Ready to explore or partner with HFL?
@@ -147,7 +139,9 @@
           <div class="col-12 col-md-4">
             <q-card flat bordered class="action-card full-height column justify-between q-pa-lg">
               <div>
-                <q-icon name="local_hospital" size="28px" color="negative" class="q-mb-md" />
+                <div class="icon-badge q-mb-md flex items-center justify-center">
+                  <q-icon name="local_hospital" size="24px" />
+                </div>
                 <div class="text-subtitle1 text-bold text-grey-9 q-mb-xs">
                   Browse All Facilities
                 </div>
@@ -160,10 +154,9 @@
                 <q-btn
                   flat
                   no-caps
-                  color="negative"
                   icon-right="north_east"
                   label="Explore Directory"
-                  class="q-px-sm text-weight-bold"
+                  class="cta-btn q-px-sm text-weight-bold"
                   to="/facilities"
                 />
               </div>
@@ -173,7 +166,9 @@
           <div class="col-12 col-md-4">
             <q-card flat bordered class="action-card full-height column justify-between q-pa-lg">
               <div>
-                <q-icon name="add_business" size="28px" color="negative" class="q-mb-md" />
+                <div class="icon-badge q-mb-md flex items-center justify-center">
+                  <q-icon name="add_business" size="24px" />
+                </div>
                 <div class="text-subtitle1 text-bold text-grey-9 q-mb-xs">
                   Register a Healthcare Facility
                 </div>
@@ -186,11 +181,10 @@
                 <q-btn
                   flat
                   no-caps
-                  color="negative"
-                  class="q-px-sm text-weight-bold"
+                  class="cta-btn q-px-sm text-weight-bold"
                   @click.stop="dialogOpen = true"
                 >
-                  <q-icon name="add" color="negative" class="q-pr-xs" />
+                  <q-icon name="add" class="q-pr-xs" />
                   List your Facility
                 </q-btn>
               </div>
@@ -200,7 +194,9 @@
           <div class="col-12 col-md-4">
             <q-card flat bordered class="action-card full-height column justify-between q-pa-lg">
               <div>
-                <q-icon name="support_agent" size="28px" color="negative" class="q-mb-md" />
+                <div class="icon-badge q-mb-md flex items-center justify-center">
+                  <q-icon name="support_agent" size="24px" />
+                </div>
                 <div class="text-subtitle1 text-bold text-grey-9 q-mb-xs">
                   Report an Update or Contact Us
                 </div>
@@ -213,10 +209,9 @@
                 <q-btn
                   flat
                   no-caps
-                  color="negative"
                   icon-right="arrow_forward"
                   label="Contact HFL Team"
-                  class="q-px-sm text-weight-bold"
+                  class="cta-btn q-px-sm text-weight-bold"
                   href="mailto:hfl.info.ke@gmail.com"
                 />
               </div>
@@ -448,8 +443,10 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .container {
-  max-width: 1200px;
+  max-width: 1172px;
   margin: 0 auto;
+  padding-left: 12px;
+  padding-right: 16px;
 }
 
 .faq-hero {
@@ -522,5 +519,29 @@ export default defineComponent({
 .action-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+}
+
+.icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background-color: rgba(34, 51, 161, 0.08);
+  color: #2233a1;
+}
+
+.cta-btn {
+  color: #2233a1;
+
+  &:hover {
+    color: #0d1441;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    margin: 0 auto 24px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
 }
 </style>
