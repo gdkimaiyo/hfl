@@ -1,30 +1,53 @@
 <template>
-  <q-page class="column q-pb-xl">
-    <div class="main-page q-pa-md q-mt-sm">
-      <div class="text-h5">About Us</div>
-      <q-separator spaced />
-      <p>
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Temporibus consectetur modi sequi
-        perferendis consequuntur esse voluptatibus pariatur alias dolorem? Vel perspiciatis commodi,
-        earum sed ad nam fugiat ullam similique quidem!
-      </p>
-    </div>
+  <q-page class="about-page column bg-white">
+    <!-- Hero -->
+    <AboutUsHero />
+
+    <!-- Metrics -->
+    <AboutUsMetrics />
+
+    <!-- Mission -->
+    <OurMission />
+
+    <!-- Our Story -->
+    <OurStory />
+
+    <!-- Engagements -->
+    <EngagementEcosystem />
+
+    <!-- Milestones Timeline -->
+    <MilestoneTimelines />
   </q-page>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
 
+// Components
+import AboutUsHero from "../components/about/AboutUsHero.vue";
+import AboutUsMetrics from "../components/about/AboutUsMetrics.vue";
+import OurMission from "../components/about/OurMission.vue";
+import OurStory from "../components/about/OurStory.vue";
+import EngagementEcosystem from "../components/about/EngagementEcosystem.vue";
+import MilestoneTimelines from "../components/about/MilestoneTimelines.vue";
+
 export default defineComponent({
   name: "AboutUs",
+
+  components: {
+    AboutUsHero,
+    AboutUsMetrics,
+    OurMission,
+    OurStory,
+    EngagementEcosystem,
+    MilestoneTimelines,
+  },
 });
 </script>
 
 <style lang="scss" scoped>
-.main-page {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  margin-top: 32px;
+.about-page {
+  overflow-x: clip;
+  min-width: 0;
 }
 </style>
