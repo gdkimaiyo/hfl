@@ -2,7 +2,9 @@
   <section id="faq" class="faq-section q-py-xl q-px-md bg-grey-1">
     <div class="container">
       <div class="faq-hero q-pb-xl q-mb-xl">
-        <div class="text-overline text-primary text-weight-bold">Help &amp; Support</div>
+        <div class="text-overline text-uppercase text-weight-bold" style="color: #2233a1">
+          Help &amp; Support
+        </div>
         <h2 class="text-h3 text-bold text-grey-9 q-mt-xs q-mb-md">Frequently Asked Questions</h2>
         <p class="text-body1 text-grey-7 q-mb-none" style="max-width: 680px">
           Answers about Health Facility Locator (HFL). How we help you discover public and private
