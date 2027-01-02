@@ -11,8 +11,8 @@
           healthcare facilities across Kenya, check proximity and list your facility. Can't find
           what you need?
           <a
-            href="mailto:hfl.info.ke@gmail.com"
-            class="text-primary text-weight-medium faq-inline-link"
+            @click="contactUsDialogOpen = true"
+            class="text-primary text-weight-medium cursor-pointer faq-inline-link"
           >
             Contact Our Team.
           </a>
@@ -214,7 +214,7 @@
                   icon-right="arrow_forward"
                   label="Contact HFL Team"
                   class="cta-btn q-px-sm text-weight-bold"
-                  href="mailto:hfl.info.ke@gmail.com"
+                  @click="contactUsDialogOpen = true"
                 />
               </div>
             </q-card>
@@ -223,7 +223,9 @@
       </div>
     </div>
 
+    <!-- Modals -->
     <AddFacilityDialog v-model="dialogOpen" />
+    <ContactUsDialog v-model="contactUsDialogOpen" />
   </section>
 </template>
 
@@ -232,6 +234,7 @@ import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, w
 
 // Components
 import AddFacilityDialog from "../shared/AddFacilityDialog.vue";
+import ContactUsDialog from "../shared/ContactUsDialog.vue";
 
 interface FaqItem {
   question: string;
@@ -250,11 +253,14 @@ export default defineComponent({
 
   components: {
     AddFacilityDialog,
+    ContactUsDialog,
   },
 
   setup() {
     const activeCategory = ref<string>("about-hfl");
     const faqSearch = ref<string>("");
+    const dialogOpen = ref(false);
+    const contactUsDialogOpen = ref(false);
 
     let observer: IntersectionObserver | null = null;
     let isManualScrolling = false;
@@ -351,8 +357,6 @@ export default defineComponent({
       },
     ];
 
-    const dialogOpen = ref(false);
-
     const filteredCategories = computed(() => {
       const query = faqSearch.value.trim().toLowerCase();
       if (!query) return faqCategories;
@@ -438,6 +442,7 @@ export default defineComponent({
       filteredCategories,
       scrollToSection,
       dialogOpen,
+      contactUsDialogOpen,
     };
   },
 });
