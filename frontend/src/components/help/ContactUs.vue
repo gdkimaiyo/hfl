@@ -53,6 +53,13 @@
               via <strong>{{ form.email }}</strong
               >.
             </p>
+            <p class="text-body2 text-grey-8 q-mb-md" role="status">
+              {{
+                confirmationEmailSent
+                  ? "We sent a confirmation email."
+                  : "We couldn’t send the confirmation email. Your inquiry is saved."
+              }}
+            </p>
             <q-btn
               color="primary"
               outline
@@ -91,6 +98,7 @@
                     outlined
                     dense
                     label="Your name *"
+                    :maxlength="150"
                     :rules="[requiredRule]"
                   />
                   <q-input
@@ -99,6 +107,7 @@
                     dense
                     type="email"
                     label="Email address *"
+                    :maxlength="254"
                     :rules="[requiredRule, emailRule]"
                   />
                   <q-select
@@ -136,6 +145,7 @@
                     emit-value
                     map-options
                     label="How can we help? *"
+                    :disable="submitting"
                     :options="topicOptions"
                     :rules="[requiredRule]"
                   />
@@ -146,6 +156,8 @@
                     outlined
                     dense
                     label="Facility name (if applicable)"
+                    :disable="submitting"
+                    :maxlength="150"
                     hint="Helps our team verify coordinates or listing changes faster"
                   />
 
@@ -156,6 +168,8 @@
                     autogrow
                     :input-style="{ minHeight: '96px' }"
                     label="Details *"
+                    :disable="submitting"
+                    :maxlength="5000"
                     hint="Include URLs, coordinates, or what you’d like to review"
                     :rules="[requiredRule]"
                   />
@@ -194,19 +208,12 @@
 import { type QForm, useQuasar } from "quasar";
 import { computed, defineComponent, reactive, ref } from "vue";
 
-// Utils
+import {
+  type ContactFormState,
+  type InquiryTopic,
+  submitInquiry,
+} from "../../services/inquiry.service";
 import { COUNTIES } from "../../utils/constants";
-
-type InquiryTopic = "listing-update" | "provider-onboarding" | "support" | "partnership";
-
-interface ContactFormState {
-  name: string;
-  email: string;
-  topic: InquiryTopic;
-  county: string | null;
-  facilityName: string;
-  message: string;
-}
 
 export default defineComponent({
   name: "ContactUs",
@@ -218,6 +225,7 @@ export default defineComponent({
     const currentStep = ref<1 | 2>(1);
     const submitting = ref<boolean>(false);
     const submitted = ref<boolean>(false);
+    const confirmationEmailSent = ref(false);
 
     const topicOptions: { label: string; value: InquiryTopic }[] = [
       { label: "Update an existing facility listing", value: "listing-update" },
@@ -279,12 +287,12 @@ export default defineComponent({
 
     const onSubmit = async (): Promise<void> => {
       const valid = await stepTwoFormRef.value?.validate();
-      if (!valid) return;
+      if (!valid || submitting.value) return;
 
       submitting.value = true;
       try {
-        // Wire this payload to your backend / form endpoint (e.g. POST /api/inquiries)
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        const receipt = await submitInquiry(form);
+        confirmationEmailSent.value = receipt.confirmationEmailSent;
         submitted.value = true;
       } catch {
         $q.notify({
@@ -298,6 +306,7 @@ export default defineComponent({
 
     const resetForm = (): void => {
       submitted.value = false;
+      confirmationEmailSent.value = false;
       currentStep.value = 1;
       form.facilityName = "";
       form.message = "";
@@ -315,6 +324,7 @@ export default defineComponent({
       selectedTopicLabel,
       submitting,
       submitted,
+      confirmationEmailSent,
       requiredRule,
       emailRule,
       handleStepOneNext,

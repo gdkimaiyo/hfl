@@ -42,6 +42,13 @@
             via <strong>{{ form.email }}</strong
             >.
           </p>
+          <p class="text-body2 text-grey-8 q-mb-md" role="status">
+            {{
+              confirmationEmailSent
+                ? "We sent a confirmation email."
+                : "We couldn’t send the confirmation email. Your inquiry is saved."
+            }}
+          </p>
           <q-btn
             color="primary"
             outline
@@ -76,6 +83,7 @@
                   outlined
                   dense
                   label="Your name *"
+                  :maxlength="150"
                   :disable="submitting"
                   :rules="[requiredRule]"
                 />
@@ -85,6 +93,7 @@
                   dense
                   type="email"
                   label="Email address *"
+                  :maxlength="254"
                   :disable="submitting"
                   :rules="[requiredRule, emailRule]"
                 />
@@ -100,7 +109,7 @@
 
                 <q-stepper-navigation class="step-nav">
                   <span class="text-caption text-grey-6">
-                    Direct email: hfl.info.ke@gmail.com
+                    <!-- Direct email: hfl.info.ke@gmail.com -->
                   </span>
                   <q-btn
                     type="submit"
@@ -117,10 +126,6 @@
 
             <q-step :name="2" title="Inquiry & Submission" icon="mail_outline">
               <q-form ref="stepTwoFormRef" class="q-gutter-md" @submit.prevent="onSubmit">
-                <div class="text-caption text-grey-7">
-                  Replying to: <strong>{{ form.email }}</strong>
-                </div>
-
                 <q-select
                   v-model="form.topic"
                   outlined
@@ -139,6 +144,7 @@
                   outlined
                   dense
                   label="Facility name (if applicable)"
+                  :maxlength="150"
                   hint="Helps our team verify coordinates or listing changes faster"
                   :disable="submitting"
                 />
@@ -150,6 +156,7 @@
                   autogrow
                   :input-style="{ minHeight: '96px' }"
                   label="Details *"
+                  :maxlength="5000"
                   hint="Include URLs, coordinates, or what you’d like to review"
                   :disable="submitting"
                   :rules="[requiredRule]"
@@ -191,18 +198,12 @@
 <script lang="ts">
 import { type QForm, useQuasar } from "quasar";
 import { computed, defineComponent, reactive, ref, useId, watch } from "vue";
+import {
+  type ContactFormState,
+  type InquiryTopic,
+  submitInquiry,
+} from "../../services/inquiry.service";
 import { COUNTIES } from "../../utils/constants";
-
-type InquiryTopic = "listing-update" | "provider-onboarding" | "support" | "partnership";
-
-interface ContactFormState {
-  name: string;
-  email: string;
-  topic: InquiryTopic;
-  county: string | null;
-  facilityName: string;
-  message: string;
-}
 
 const TOPIC_OPTIONS: { label: string; value: InquiryTopic }[] = [
   { label: "Update an existing facility listing", value: "listing-update" },
@@ -242,6 +243,7 @@ export default defineComponent({
     const currentStep = ref<1 | 2>(1);
     const submitting = ref<boolean>(false);
     const submitted = ref<boolean>(false);
+    const confirmationEmailSent = ref(false);
 
     const counties = COUNTIES;
     const form = reactive<ContactFormState>(createEmptyForm());
@@ -286,8 +288,8 @@ export default defineComponent({
 
       submitting.value = true;
       try {
-        // Wire this payload to your backend / form endpoint (e.g. POST /api/inquiries)
-        await new Promise((resolve) => setTimeout(resolve, 400));
+        const receipt = await submitInquiry(form);
+        confirmationEmailSent.value = receipt.confirmationEmailSent;
         submitted.value = true;
       } catch {
         $q.notify({
@@ -301,6 +303,7 @@ export default defineComponent({
 
     const resetForm = (clearContactInfo = false): void => {
       submitted.value = false;
+      confirmationEmailSent.value = false;
       currentStep.value = 1;
       if (clearContactInfo) {
         Object.assign(form, createEmptyForm());
@@ -325,6 +328,7 @@ export default defineComponent({
       currentStep,
       submitting,
       submitted,
+      confirmationEmailSent,
       topicOptions: TOPIC_OPTIONS,
       counties,
       form,

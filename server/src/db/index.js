@@ -6,6 +6,7 @@ export { default as Facility } from "./models/Facility";
 export { default as FacilitySubmission } from "./models/FacilitySubmission";
 export { default as FacilityEmailVerification } from "./models/FacilityEmailVerification";
 export { default as ServiceModel } from "./models/Service";
+export { default as Inquiry } from "./models/Inquiry";
 
 /**
  * Initializes the database connection and sets up event listeners for MongoDB connection states.

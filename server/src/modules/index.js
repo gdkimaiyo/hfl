@@ -1,5 +1,6 @@
 import facilityRouter from "./facility";
 import healthCheckRouter from "./health-check";
+import inquiryRouter from "./inquiry";
 
 const apiPrefix = "/api/v1";
 
@@ -11,6 +12,7 @@ const apiPrefix = "/api/v1";
  */
 const routes = (app) => {
   app.use(apiPrefix, facilityRouter);
+  app.use(apiPrefix, inquiryRouter);
   app.use("/health", healthCheckRouter);
 
   return app;
